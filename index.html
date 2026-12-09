@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fast Attendance</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="favicon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Attendance">
+<meta name="theme-color" content="#059669">
+<script>try{const t=localStorage.getItem("fa-theme");if(t=="dark"||t=="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE quick, friendly work tool for a classroom teacher
+   COLOUR white paper, deep green for actions, cyan for information, magenta for absent and warnings
+   TYPE Archivo 800 titles + Public Sans text
+   LAYOUT tabs on top on a laptop, tab bar at the bottom on a phone */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1716);--ink:light-dark(#10302a,#e6f2ef);--mute:light-dark(#55706a,#93aca6);
+--line:light-dark(#d5e5e0,#24403a);--panel:light-dark(#f1f8f5,#13231f);
+--green:light-dark(#047857,#34d399);--green2:light-dark(#059669,#10b981);--on:light-dark(#ffffff,#05201a);
+--cyan:light-dark(#0e7490,#22d3ee);--cyanbg:light-dark(#e0f7fb,#0b2d35);
+--mag:light-dark(#be185d,#f472b6);--magbg:light-dark(#fde7f1,#3a1027)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Archivo,"Public Sans",sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(22px,3vw,30px);font-weight:800;display:flex;align-items:center;gap:10px}
+h1 img{width:34px;height:34px;border-radius:9px}
+h2{font-size:20px;font-weight:700;margin-bottom:8px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:40;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:12px max(4vw,16px) 0;border-bottom:3px solid var(--green2)}
+.hbar{display:flex;align-items:center;gap:10px;margin-left:auto;padding-bottom:10px}
+nav{display:flex;gap:6px;padding-bottom:10px}
+nav button{display:inline-flex;align-items:center;gap:7px;background:none;border:1px solid transparent;border-radius:999px;padding:0 16px;min-height:46px;font-weight:600;font-size:16px}
+nav button:hover{background:var(--panel);border-color:var(--line)}
+nav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav button[aria-current=page]{background:var(--green);border-color:var(--green);color:var(--on);font-weight:800}
+nav .sl{display:none}
+.secpick{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}.secpick span{flex:none}
+input[type=checkbox]{accent-color:var(--green)}
+.secpick select{min-height:42px;max-width:220px;border:2px solid var(--cyan);border-radius:10px;background:var(--cyanbg);color:var(--ink);font-weight:700;padding:0 8px}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:70;min-width:250px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column}
+.menu[hidden]{display:none}
+.menu button{background:none;border:0;text-align:left;min-height:46px;padding:0 12px;border-radius:8px;font-weight:600}
+.menu button:hover{background:var(--panel)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.iconbtn{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.iconbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{padding:20px max(4vw,16px) 40px;max-width:1100px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.note{color:var(--mute);font-size:14px;margin:4px 0 10px}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input,select,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px}
+textarea{min-height:170px;resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--cyan) 45%,transparent);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 12px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 20px;border-radius:999px;border:2px solid var(--green);background:var(--green);color:var(--on);font-weight:700}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--green)}
+.btn.cyan{background:var(--cyan);border-color:var(--cyan)}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.btn.danger{background:transparent;color:var(--mag);border-color:var(--mag)}
+.btn.danger.sure{background:var(--mag);color:#fff}
+.link{background:none;border:0;padding:0;color:var(--cyan);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+.halves{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.msg{margin-top:10px;font-weight:600;font-size:14px}.msg.ok{color:var(--green)}.msg.bad{color:var(--mag)}
+/* home */
+.hero{border-radius:18px;padding:22px 22px 20px;background:linear-gradient(135deg,var(--green2),var(--cyan));color:#fff;margin-bottom:18px;position:relative;overflow:hidden}
+.hero .hi{font:800 clamp(24px,4vw,34px)/1.15 Archivo,sans-serif;margin:0 0 4px;letter-spacing:-.02em}
+.hero .date{font-size:18px;font-weight:600;margin:0;opacity:.95}
+.hero .day{display:inline-block;margin-top:10px;background:rgba(255,255,255,.2);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.stat{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg);text-align:center}
+.stat b{display:block;font:800 clamp(34px,6vw,48px)/1 Archivo,sans-serif}
+.stat span{color:var(--mute);font-weight:600;font-size:14px}
+.stat.t b{color:var(--green)}.stat.m b{color:var(--cyan)}.stat.f b{color:var(--mag)}
+.sechead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:10px}
+.sechead h2{margin:0}
+.seclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:18px}
+.seccard{text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:12px 14px;min-height:72px}
+.seccard b{display:block;font-size:17px}.seccard span{font-size:14px;color:var(--mute)}
+.seccard[aria-pressed=true]{border:2px solid var(--green);background:var(--panel)}
+.seccard.add{border-style:dashed;color:var(--green);font-weight:700;display:grid;place-items:center;text-align:center}
+.quick{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:22px;text-align:center;margin-bottom:18px}
+.empty p{margin:6px 0 12px;color:var(--mute)}
+.privacy{font-size:13px;color:var(--mute);margin-top:22px}
+/* learners */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 14px;min-height:40px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan);color:var(--on)}
+.chip.add{color:var(--green);border-style:dashed}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+td.num{width:44px;font-variant-numeric:tabular-nums;color:var(--mute);font-weight:700}
+td.act{white-space:nowrap;text-align:right;width:1%}
+tr.grp td{background:var(--panel);font-weight:800;font-size:14px;letter-spacing:.03em}
+tr.grp.m td{color:var(--cyan)}tr.grp.f td{color:var(--mag)}
+td input,td select{min-height:38px;padding:4px 8px}
+.badge{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px}
+.badge.M{background:var(--cyanbg);color:var(--cyan)}.badge.F{background:var(--magbg);color:var(--mag)}
+.lab-m{color:var(--cyan)}.lab-f{color:var(--mag)}
+/* placeholders */
+.soon{text-align:center;padding:40px 20px;border:2px dashed var(--line);border-radius:18px}
+.soon svg{width:56px;height:56px;fill:none;stroke:var(--green2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.soon h2{margin:10px 0 6px}.soon p{color:var(--mute);max-width:520px;margin:0 auto 6px}
+/* dialogs and toast */
+.sheet{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+.sheet[hidden]{display:none}
+.sheet .card{background:var(--bg);border-radius:18px;padding:20px;width:min(460px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;z-index:100;transition:.2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.savewarn{background:var(--magbg);color:var(--mag);padding:10px max(4vw,16px);font-weight:700}
+.savewarn[hidden]{display:none}
+#installBtn[hidden]{display:none}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+ header{padding-top:10px;gap:6px 10px}
+ h1{font-size:21px}h1 img{width:28px;height:28px}
+ .hbar{padding-bottom:8px}
+ .secpick span{display:none}.secpick select{max-width:150px;font-size:15px}
+ nav{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:0;justify-content:space-around}
+ nav button{flex-direction:column;gap:2px;padding:4px 2px;min-height:56px;border-radius:12px;font-size:12px;flex:1}
+ nav button[aria-current=page]{font-weight:800}
+ nav .lbl{display:none}nav .sl{display:block}
+ main{padding-bottom:110px}
+ .stats{gap:8px}.stat{padding:10px 6px}
+ .halves{grid-template-columns:1fr}
+ .toast{bottom:90px}
+}
+@media print{header,nav,.no-print{display:none!important}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<h1><img src="icon-180.png" alt="">Fast Attendance</h1>
+<div class="hbar">
+<label class="secpick" style="margin:0"><span>Section</span><select id="secSel" aria-label="Current section"></select></label>
+<button type="button" class="iconbtn" id="installBtn" hidden title="Install app" aria-label="Install app"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
+<div class="menuwrap"><button type="button" class="iconbtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<div class="menu" id="menu" hidden>
+<button type="button" id="mTeacher">Switch or add teacher</button>
+<hr>
+<button type="button" id="mBackup">Back up data</button>
+<button type="button" id="mRestore">Restore from backup</button>
+<hr>
+<button type="button" id="mTheme">Night mode</button>
+<button type="button" id="mInstall">How to install</button>
+<button type="button" id="mReload">Refresh the app</button>
+</div></div>
+</div>
+<nav aria-label="Tabs">
+<button type="button" data-v="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/></svg><span class="lbl">Home</span><span class="sl">Home</span></button>
+<button type="button" data-v="learners"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6"/></svg><span class="lbl">Learner registration</span><span class="sl">Learners</span></button>
+<button type="button" data-v="roll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 12l2 2 4-4"/></svg><span class="lbl">Roll call</span><span class="sl">Roll call</span></button>
+<button type="button" data-v="month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg><span class="lbl">Monthly summary</span><span class="sl">Monthly</span></button>
+<button type="button" data-v="records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span class="lbl">Learner records</span><span class="sl">Records</span></button>
+</nav>
+</header>
+<div class="savewarn" id="saveErr" role="alert" hidden>This device could not save your latest changes. Use Back up data in the menu now so nothing is lost.</div>
+<main>
+
+<section class="view on" id="v-home">
+<div class="hero"><p class="hi" id="hello">Good day, teacher!</p><p class="date" id="today"></p><span class="day" id="dayNote"></span></div>
+<div id="homeBody"></div>
+<p class="privacy">Everything you enter is saved only in this browser on this device. Nothing is uploaded. Use <b>Back up data</b> in the menu now and then to keep a copy, or to move your classes to another device.</p>
+</section>
+
+<section class="view" id="v-learners">
+<div class="chips" id="lChips"></div>
+<div class="two">
+<div>
+<div class="box" id="secBox">
+<h2 id="secTitle">Add a section</h2>
+<div class="row">
+<div><label for="sGrade">Grade</label><input id="sGrade" placeholder="6" autocomplete="off"></div>
+<div><label for="sName">Section name</label><input id="sName" placeholder="DEL PILAR" autocomplete="off"></div>
+<div><label for="sSY">School year</label><input id="sSY" placeholder="2026-2027" autocomplete="off"></div>
+</div>
+<div class="btns"><button type="button" class="btn" id="sSave">Save section</button><button type="button" class="btn ghost" id="sCancel" hidden>Cancel</button><button type="button" class="btn danger" id="sDel" hidden>Delete section</button></div>
+<div class="msg" id="sMsg"></div>
+</div>
+<div class="box" id="pasteBox">
+<h2>Paste your class list</h2>
+<p class="note">One name per line, for example <b>DELA CRUZ, JUAN P.</b> You can copy a column straight from your class record or spreadsheet. Names already in the section are skipped.</p>
+<div class="halves">
+<div><label for="pM" class="lab-m">Male</label><textarea id="pM" placeholder="Paste the boys' names here"></textarea></div>
+<div><label for="pF" class="lab-f">Female</label><textarea id="pF" placeholder="Paste the girls' names here"></textarea></div>
+</div>
+<label style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="pSort" checked style="width:22px;min-height:22px">Arrange names A to Z</label>
+<div class="btns"><button type="button" class="btn" id="pGo">Add learners</button></div>
+<div class="msg" id="pMsg"></div>
+</div>
+</div>
+<div>
+<div class="sechead"><h2 id="lHead">Learners</h2><span class="note" id="lCount"></span></div>
+<p class="note">Learner numbers follow class record order: boys first, then girls.</p>
+<div id="lList"></div>
+<div class="box" style="margin-top:16px" id="oneBox">
+<h2>Add one learner</h2>
+<div class="row">
+<div style="grid-column:span 2"><label for="oName">Name (SURNAME, FIRST M.)</label><input id="oName" autocomplete="off"></div>
+<div><label for="oSex">Sex</label><select id="oSex"><option value="M">Male</option><option value="F">Female</option></select></div>
+</div>
+<div class="btns"><button type="button" class="btn" id="oGo">Add learner</button></div>
+<div class="msg" id="oMsg"></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="view" id="v-roll">
+<div class="soon"><svg viewBox="0 0 24 24"><path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 12l2 2 4-4"/></svg>
+<h2>Roll call is coming next</h2>
+<p>Each learner's card will come up one at a time. Swipe right if present, swipe left if absent, with an undo button and a choice of date.</p></div>
+</section>
+
+<section class="view" id="v-month">
+<div class="soon"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>
+<h2>Monthly summary is on the way</h2>
+<p>Mark holidays and class suspensions so they don't count as school days, and print a monthly report: learner number, name, school days, days present, days absent, and the dates absent.</p></div>
+</section>
+
+<section class="view" id="v-records">
+<div class="soon"><svg viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+<h2>Learner records are on the way</h2>
+<p>See each learner's attendance month by month, with the dates they were absent.</p></div>
+</section>
+</main>
+
+<div class="sheet" id="teacherSheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+<h2 id="tTitle">Welcome to Fast Attendance!</h2>
+<p class="note" id="tNote">What should the app call you? This is shown in your greeting.</p>
+<div id="tList"></div>
+<label for="tName">Your name</label><input id="tName" placeholder="Sir Mike, Ma'am Ana" autocomplete="off">
+<div class="btns"><button type="button" class="btn" id="tGo">Start</button><button type="button" class="btn ghost" id="tClose" hidden>Close</button></div>
+<div class="msg" id="tMsg"></div>
+</div></div>
+
+<div class="sheet" id="installSheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="iTitle">
+<h2 id="iTitle">Install the app</h2>
+<p><b>Android or laptop (Chrome or Edge):</b> tap the install button at the top, or open the browser menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>
+<p><b>iPhone or iPad (Safari):</b> tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
+<p class="note">Once installed, the app opens without internet. On iPhone, the Home Screen app and Safari keep separate data, so use one of them for your classes.</p>
+<div class="btns"><button type="button" class="btn" data-close>OK</button></div>
+</div></div>
+
+<div class="sheet" id="restoreSheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+<h2 id="rTitle">Restore from backup</h2>
+<p id="rInfo"></p>
+<p class="note">Restoring replaces everything now saved in this app on this device.</p>
+<div class="btns"><button type="button" class="btn danger sure" id="rGo">Replace with backup</button><button type="button" class="btn ghost" data-close>Cancel</button></div>
+</div></div>
+<input type="file" id="rFile" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ---------- data ----------
+ One object saved in localStorage under KEY.
+ teachers:  [{id,name,createdAt}]
+ sections:  [{id,teacherId,grade,name,sy,createdAt}]
+ learners:  [{id,sectionId,name,sex:"M"|"F",order,status:"active",addedAt}]
+            Learner no. is worked out from the list: active boys by order, then active girls.
+ attendance:{sectionId:{"YYYY-MM-DD":{learnerId:"P"|"A"}}}          (roll call, step 2)
+ calendar:  {sectionId:{"YYYY-MM-DD":{type:"holiday"|"suspension",note}}} (monthly, step 3)
+ current:   {teacherId, section:{teacherId:sectionId}}
+*/
+const KEY="fa-data-v1",VERSION=1;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function blank(){return{app:"fast-attendance",version:VERSION,teachers:[],sections:[],learners:[],attendance:{},calendar:{},current:{teacherId:null,section:{}},updatedAt:0}}
+function normalize(d){const b=blank();if(!d||typeof d!=="object")return b;
+  for(const k of ["teachers","sections","learners"])b[k]=Array.isArray(d[k])?d[k]:[];
+  for(const k of ["attendance","calendar"])b[k]=d[k]&&typeof d[k]=="object"?d[k]:{};
+  b.current=Object.assign({teacherId:null,section:{}},d.current||{});b.current.section=b.current.section||{};
+  b.updatedAt=d.updatedAt||0;return b}
+let db;try{db=normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){db=blank()}
+function save(){db.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(db));$("#saveErr").hidden=true}catch(e){$("#saveErr").hidden=false}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+const teacher=()=>db.teachers.find(t=>t.id===db.current.teacherId)||null;
+const mySections=()=>db.sections.filter(s=>s.teacherId===db.current.teacherId).sort((a,b)=>secLabel(a).localeCompare(secLabel(b),undefined,{numeric:true}));
+function section(){const t=teacher();if(!t)return null;const id=db.current.section[t.id];const list=mySections();return list.find(s=>s.id===id)||list[0]||null}
+function setSection(id){const t=teacher();if(!t)return;db.current.section[t.id]=id;save();renderAll()}
+const secLabel=s=>(s.grade?"Grade "+s.grade+" – ":"")+s.name;
+// learners of a section in class record order (boys first), with their learner numbers
+function roster(secId){const l=db.learners.filter(x=>x.sectionId===secId&&x.status!=="dropped");
+  const by=sex=>l.filter(x=>x.sex===sex).sort((a,b)=>a.order-b.order);
+  return [...by("M"),...by("F")].map((x,i)=>Object.assign({},x,{no:i+1}))}
+function counts(secId){const r=roster(secId);const m=r.filter(x=>x.sex==="M").length;return{t:r.length,m,f:r.length-m}}
+
+/* ---------- dates ---------- */
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+function greetWord(h){return h<12?"Good morning":h<18?"Good afternoon":"Good evening"}
+
+/* ---------- toast ---------- */
+let tT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(tT);tT=setTimeout(()=>t.classList.remove("show"),2600)}
+
+/* ---------- tabs ---------- */
+function go(v){document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
+  document.querySelectorAll("nav button").forEach(b=>b.dataset.v===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  try{sessionStorage.setItem("fa-tab",v)}catch(e){}window.scrollTo(0,0)}
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(b)go(b.dataset.v)});
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)go(g.dataset.go)});
+
+/* ---------- header: section picker ---------- */
+function renderPicker(){const sel=$("#secSel"),list=mySections(),cur=section();
+  sel.innerHTML=list.length?list.map(s=>`<option value="${s.id}"${cur&&cur.id===s.id?" selected":""}>${esc(secLabel(s))}</option>`).join("")+`<option value="__new">+ New section…</option>`:`<option value="__new">+ Add a section</option>`;
+  if(!list.length)sel.value="__new"}
+$("#secSel").addEventListener("change",e=>{const v=e.target.value;if(v==="__new"){renderPicker();newSection()}else setSection(v)});
+
+/* ---------- home ---------- */
+function renderHome(){const t=teacher(),now=new Date();
+  $("#hello").textContent=greetWord(now.getHours())+", "+(t?t.name:"teacher")+"!";
+  $("#today").textContent=now.toLocaleDateString("en-PH",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  const wd=now.getDay();$("#dayNote").textContent=wd===0||wd===6?"Weekend – no classes today":"School day";
+  const list=mySections(),cur=section(),h=$("#homeBody");
+  if(!cur){h.innerHTML=`<div class="empty"><h2>Let's set up your first section</h2><p>Add your grade and section, then paste the names of your learners.</p><button type="button" class="btn" id="hFirst">+ Add a section</button></div>`;$("#hFirst").onclick=newSection;return}
+  const c=counts(cur.id);
+  h.innerHTML=`<div class="sechead"><h2>${esc(secLabel(cur))}</h2><span class="note">${esc(cur.sy?"School year "+cur.sy:"")}</span></div>
+  <div class="stats"><div class="stat t"><b>${c.t}</b><span>Learners</span></div><div class="stat m"><b>${c.m}</b><span>Boys</span></div><div class="stat f"><b>${c.f}</b><span>Girls</span></div></div>
+  ${c.t?`<div class="quick"><button type="button" class="btn" data-go="roll">Start roll call</button><button type="button" class="btn ghost" data-go="learners">See learners</button></div>`
+       :`<div class="empty"><h2>No learners yet</h2><p>Paste the boys' and girls' names to fill this section.</p><button type="button" class="btn" data-go="learners">Register learners</button></div>`}
+  <div class="sechead"><h2>My sections</h2><span class="note">Tap a section to switch to it</span></div>
+  <div class="seclist">${list.map(s=>{const k=counts(s.id);return`<button type="button" class="seccard" data-sec="${s.id}" aria-pressed="${s.id===cur.id}"><b>${esc(secLabel(s))}</b><span>${k.t} learners · ${k.m} boys · ${k.f} girls${s.sy?" · "+esc(s.sy):""}</span></button>`}).join("")}
+  <button type="button" class="seccard add" id="hAdd">+ Add a section</button></div>`;
+  h.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>setSection(b.dataset.sec));
+  $("#hAdd").onclick=newSection}
+
+/* ---------- learners: sections ---------- */
+let editingSec=null;
+function newSection(){editingSec=null;showingNew=true;go("learners");renderLearners();fillSecForm();$("#sGrade").focus()}
+function fillSecForm(){const s=editingSec&&db.sections.find(x=>x.id===editingSec);
+  $("#secTitle").textContent=s?"Edit section":"Add a section";
+  $("#sGrade").value=s?s.grade:"";$("#sName").value=s?s.name:"";$("#sSY").value=s?s.sy:(mySections().slice(-1)[0]||{}).sy||defaultSY();
+  $("#sCancel").hidden=!s&&!mySections().length;$("#sDel").hidden=!s;$("#sDel").classList.remove("sure");$("#sDel").textContent="Delete section";$("#sMsg").textContent=""}
+let showingNew=false;
+function defaultSY(){const d=new Date(),y=d.getFullYear();return d.getMonth()>=5?y+"-"+(y+1):(y-1)+"-"+y}
+$("#sSave").onclick=()=>{const grade=$("#sGrade").value.trim(),name=$("#sName").value.trim(),sy=$("#sSY").value.trim(),m=$("#sMsg");
+  if(!name){m.className="msg bad";m.textContent="Type the section name.";$("#sName").focus();return}
+  const dup=mySections().find(s=>s.id!==editingSec&&s.name.toLowerCase()===name.toLowerCase()&&String(s.grade).toLowerCase()===grade.toLowerCase()&&s.sy===sy);
+  if(dup){m.className="msg bad";m.textContent="You already have this section.";return}
+  if(editingSec){Object.assign(db.sections.find(x=>x.id===editingSec),{grade,name,sy});save();editingSec=null;showingNew=false;renderAll();toast("Section saved");return}
+  const s={id:uid(),teacherId:db.current.teacherId,grade,name,sy,createdAt:Date.now()};db.sections.push(s);db.current.section[db.current.teacherId]=s.id;showingNew=false;save();renderAll();toast(secLabel(s)+" added. Now paste your learners.");$("#pM").focus()};
+$("#sCancel").onclick=()=>{editingSec=null;showingNew=false;renderLearners()};
+let delT;$("#sDel").onclick=()=>{const b=$("#sDel");const s=db.sections.find(x=>x.id===editingSec);if(!s)return;
+  if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tap again to delete "+secLabel(s)+" and all its records";clearTimeout(delT);delT=setTimeout(()=>{b.classList.remove("sure");b.textContent="Delete section"},5000);return}
+  db.sections=db.sections.filter(x=>x.id!==s.id);db.learners=db.learners.filter(x=>x.sectionId!==s.id);delete db.attendance[s.id];delete db.calendar[s.id];
+  editingSec=null;save();renderAll();toast("Section deleted")};
+
+/* ---------- learners: list ---------- */
+function cleanName(line){let c=line.split("\t").map(x=>x.trim()).filter(x=>/[A-Za-zÀ-ÿÑñ]/.test(x));let n=(c[0]||"");
+  n=n.replace(/^\s*\d+\s*[\.\):\-]?\s+/,"").replace(/\s+/g," ").replace(/^[\-•*\s]+/,"").trim();return n}
+function addNames(secId,names,sex,sort){const have=new Set(db.learners.filter(x=>x.sectionId===secId).map(x=>x.name.toLowerCase()));
+  let added=0,skipped=0;let ord=Math.max(0,...db.learners.filter(x=>x.sectionId===secId&&x.sex===sex).map(x=>x.order));
+  for(const raw of names){const n=cleanName(raw);if(!n)continue;if(have.has(n.toLowerCase())){skipped++;continue}
+    have.add(n.toLowerCase());db.learners.push({id:uid(),sectionId:secId,name:n,sex,order:++ord,status:"active",addedAt:Date.now()});added++}
+  if(sort)sortGroup(secId,sex);return{added,skipped}}
+function sortGroup(secId,sex){db.learners.filter(x=>x.sectionId===secId&&x.sex===sex).sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base"})).forEach((x,i)=>x.order=i+1)}
+$("#pGo").onclick=()=>{const s=section(),m=$("#pMsg");if(!s)return;const sort=$("#pSort").checked;
+  const a=addNames(s.id,$("#pM").value.split(/\r?\n/),"M",sort),b=addNames(s.id,$("#pF").value.split(/\r?\n/),"F",sort);
+  if(!a.added&&!b.added&&!a.skipped&&!b.skipped){m.className="msg bad";m.textContent="Paste at least one name in the Male or Female box.";return}
+  save();$("#pM").value=$("#pF").value="";renderAll();
+  m.className="msg ok";m.textContent=`Added ${a.added} boy${a.added==1?"":"s"} and ${b.added} girl${b.added==1?"":"s"}.`+((a.skipped+b.skipped)?` Skipped ${a.skipped+b.skipped} name${a.skipped+b.skipped==1?"":"s"} already in the section.`:"")};
+$("#oGo").onclick=()=>{const s=section(),m=$("#oMsg");if(!s)return;const n=$("#oName").value;
+  if(!cleanName(n)){m.className="msg bad";m.textContent="Type the learner's name.";return}
+  const r=addNames(s.id,[n],$("#oSex").value,$("#pSort").checked);
+  if(!r.added){m.className="msg bad";m.textContent="That name is already in the section.";return}
+  save();$("#oName").value="";renderAll();m.className="msg ok";m.textContent="Learner added."};
+let editL=null,sureL=null,sureT;
+function renderList(){const s=section(),box=$("#lList");if(!s){box.innerHTML="";$("#lCount").textContent="";return}
+  const r=roster(s.id),c=counts(s.id);$("#lHead").textContent=secLabel(s);$("#lCount").textContent=`${c.t} learners · ${c.m} boys · ${c.f} girls`;
+  if(!r.length){box.innerHTML=`<div class="empty"><p>No learners yet. Paste the boys' and girls' names in the Paste your class list box.</p></div>`;return}
+  const row=x=>editL===x.id
+   ?`<tr><td class="num">${x.no}</td><td><input id="eName" value="${esc(x.name)}" aria-label="Name"></td><td style="width:90px"><select id="eSex" aria-label="Sex"><option value="M"${x.sex=="M"?" selected":""}>Male</option><option value="F"${x.sex=="F"?" selected":""}>Female</option></select></td><td class="act"><button type="button" class="btn small" data-save="${x.id}">Save</button> <button type="button" class="btn small ghost" data-cancel>Cancel</button></td></tr>`
+   :`<tr><td class="num">${x.no}</td><td>${esc(x.name)}</td><td><span class="badge ${x.sex}">${x.sex}</span></td><td class="act"><button type="button" class="btn small ghost" data-edit="${x.id}">Edit</button> <button type="button" class="btn small danger${sureL===x.id?" sure":""}" data-del="${x.id}">${sureL===x.id?"Remove?":"Remove"}</button></td></tr>`;
+  const m=r.filter(x=>x.sex==="M"),f=r.filter(x=>x.sex==="F");
+  box.innerHTML=`<table><thead><tr><th>No.</th><th>Name</th><th>Sex</th><th></th></tr></thead><tbody>
+  ${m.length?`<tr class="grp m"><td colspan="4">MALE (${m.length})</td></tr>`+m.map(row).join(""):""}
+  ${f.length?`<tr class="grp f"><td colspan="4">FEMALE (${f.length})</td></tr>`+f.map(row).join(""):""}</tbody></table>
+  <div class="btns"><button type="button" class="btn small ghost" id="lSort">Arrange all names A to Z</button></div>`;
+  $("#lSort").onclick=()=>{sortGroup(s.id,"M");sortGroup(s.id,"F");save();renderList();toast("Names arranged A to Z")};
+  const en=$("#eName");if(en){en.focus();en.onkeydown=e=>{if(e.key==="Enter")box.querySelector("[data-save]").click();if(e.key==="Escape"){editL=null;renderList()}}}}
+$("#lList").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const s=section();
+  if(b.dataset.edit){editL=b.dataset.edit;sureL=null;renderList()}
+  else if(b.hasAttribute("data-cancel")){editL=null;renderList()}
+  else if(b.dataset.save){const x=db.learners.find(l=>l.id===b.dataset.save),n=cleanName($("#eName").value),sex=$("#eSex").value;
+    if(!n){toast("Type the learner's name");return}
+    if(db.learners.some(l=>l.sectionId===x.sectionId&&l.id!==x.id&&l.name.toLowerCase()===n.toLowerCase())){toast("That name is already in the section");return}
+    if(sex!==x.sex)x.order=Math.max(0,...db.learners.filter(l=>l.sectionId===x.sectionId&&l.sex===sex).map(l=>l.order))+1;
+    x.name=n;x.sex=sex;editL=null;save();renderAll()}
+  else if(b.dataset.del){const id=b.dataset.del;
+    if(sureL!==id){sureL=id;renderList();clearTimeout(sureT);sureT=setTimeout(()=>{sureL=null;renderList()},4000);return}
+    db.learners=db.learners.filter(l=>l.id!==id);const att=db.attendance[s.id]||{};for(const d in att)delete att[d][id];
+    sureL=null;save();renderAll();toast("Learner removed")}});
+function renderLearners(){const list=mySections(),cur=section();
+  $("#lChips").innerHTML=list.map(s=>`<button type="button" class="chip" data-sec="${s.id}" aria-pressed="${cur&&s.id===cur.id}">${esc(secLabel(s))}</button>`).join("")
+   +`<button type="button" class="chip add" id="cNew">+ New section</button>`+(cur?`<button type="button" class="chip" id="cEdit">Edit ${esc(secLabel(cur))}</button>`:"");
+  $("#lChips").querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>{editingSec=null;showingNew=false;setSection(b.dataset.sec)});
+  $("#cNew").onclick=()=>{editingSec=null;showingNew=true;renderLearners();$("#sGrade").focus()};
+  if(cur)$("#cEdit").onclick=()=>{editingSec=cur.id;showingNew=false;renderLearners();$("#sName").focus()};
+  const formOn=!cur||showingNew||editingSec;$("#secBox").hidden=!formOn;
+  fillSecForm();
+  $("#pasteBox").hidden=$("#oneBox").hidden=!cur||!!formOn;
+  renderList()}
+
+/* ---------- teachers ---------- */
+function openTeacher(first){const sh=$("#teacherSheet");sh.hidden=false;const others=db.teachers;
+  $("#tTitle").textContent=first?"Welcome to Fast Attendance!":"Switch or add teacher";
+  $("#tNote").textContent=first?"What should the app call you? This is shown in your greeting. Other teachers who use this device can add their own name later from the menu.":"Each teacher has their own sections on this device. Pick your name, or add a new teacher.";
+  $("#tList").innerHTML=first?"":`<div class="chips">${others.map(t=>`<button type="button" class="chip" data-t="${t.id}" aria-pressed="${t.id===db.current.teacherId}">${esc(t.name)}</button>`).join("")}</div>`;
+  $("#tList").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{db.current.teacherId=b.dataset.t;save();sh.hidden=true;editingSec=null;showingNew=false;renderAll();go("home");toast("Hello, "+teacher().name+"!")});
+  $("#tGo").textContent=first?"Start":"Add teacher";$("#tClose").hidden=first;$("#tName").value="";$("#tMsg").textContent="";
+  setTimeout(()=>$("#tName").focus(),50)}
+$("#tGo").onclick=()=>{const n=$("#tName").value.trim().replace(/\s+/g," ");if(!n){$("#tMsg").className="msg bad";$("#tMsg").textContent="Type your name.";return}
+  if(db.teachers.some(t=>t.name.toLowerCase()===n.toLowerCase())){$("#tMsg").className="msg bad";$("#tMsg").textContent="That name is already here. Tap it above.";return}
+  const t={id:uid(),name:n,createdAt:Date.now()};db.teachers.push(t);db.current.teacherId=t.id;save();$("#teacherSheet").hidden=true;editingSec=null;showingNew=false;renderAll();go("home")};
+$("#tName").addEventListener("keydown",e=>{if(e.key==="Enter")$("#tGo").click()});
+$("#tClose").onclick=()=>$("#teacherSheet").hidden=true;
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".sheet").hidden=true);
+
+/* ---------- menu ---------- */
+const menu=$("#menu");
+$("#menuBtn").onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden;$("#menuBtn").setAttribute("aria-expanded",!menu.hidden)};
+document.addEventListener("click",e=>{if(!menu.hidden&&!e.target.closest(".menuwrap")){menu.hidden=true;$("#menuBtn").setAttribute("aria-expanded","false")}});
+menu.addEventListener("click",e=>{if(e.target.closest("button"))menu.hidden=true});
+$("#mTeacher").onclick=()=>openTeacher(false);
+$("#mInstall").onclick=()=>$("#installSheet").hidden=false;
+$("#mReload").onclick=()=>location.reload();
+function themeLabel(){const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);$("#mTheme").textContent=dark?"Day mode":"Night mode";return dark}
+$("#mTheme").onclick=()=>{const t=themeLabel()?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("fa-theme",t)}catch(e){}themeLabel()};
+
+/* ---------- backup and restore ---------- */
+$("#mBackup").onclick=()=>{const blob=new Blob([JSON.stringify(Object.assign({},db,{exportedAt:new Date().toISOString()}),null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="fast-attendance-backup-"+ymd(new Date())+".json";document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Backup file saved to your downloads")};
+let pending=null;
+$("#mRestore").onclick=()=>{$("#rFile").value="";$("#rFile").click()};
+$("#rFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=="fast-attendance")throw 0;pending=normalize(d)}catch(err){toast("That file is not a Fast Attendance backup");return}
+  $("#rInfo").textContent=`This backup has ${pending.teachers.length} teacher${pending.teachers.length==1?"":"s"}, ${pending.sections.length} section${pending.sections.length==1?"":"s"} and ${pending.learners.length} learner${pending.learners.length==1?"":"s"}`+(pending.updatedAt?`, last changed ${new Date(pending.updatedAt).toLocaleString("en-PH")}.`:".");
+  $("#restoreSheet").hidden=false};
+$("#rGo").onclick=()=>{if(!pending)return;db=pending;pending=null;if(!teacher())db.current.teacherId=(db.teachers[0]||{}).id||null;save();$("#restoreSheet").hidden=true;renderAll();go("home");toast("Backup restored");if(!teacher())openTeacher(true)};
+
+/* ---------- install ---------- */
+let deferred=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBtn").hidden=false});
+addEventListener("appinstalled",()=>{deferred=null;$("#installBtn").hidden=true;toast("App installed")});
+$("#installBtn").onclick=async()=>{if(!deferred){$("#installSheet").hidden=false;return}deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$("#installBtn").hidden=true};
+try{if("serviceWorker" in navigator&&(location.protocol=="https:"||location.hostname=="localhost"||location.hostname=="127.0.0.1"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}catch(e){}
+
+/* ---------- start ---------- */
+function renderAll(){renderPicker();renderHome();renderLearners()}
+// refresh the greeting and date when the app comes back after midnight or after a while
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderHome()});
+addEventListener("storage",e=>{if(e.key===KEY){try{db=normalize(JSON.parse(e.newValue))}catch(x){}renderAll()}});
+themeLabel();
+if(!teacher()&&db.teachers.length)db.current.teacherId=db.teachers[0].id;
+renderAll();
+try{const v=sessionStorage.getItem("fa-tab");if(v&&$("#v-"+v))go(v)}catch(e){}
+if(!teacher())openTeacher(true);
+</script>
+</body>
+</html>
