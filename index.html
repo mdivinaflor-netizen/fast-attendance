@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fast Attendance</title>
-<meta name="claude:search" content="An offline attendance app for classroom teachers. Add sections, paste the boys' and girls' class lists, and see today's date and learner counts at a glance; roll call by swiping cards, a monthly summary and learner records come next. Green and cyan theme with tabs on top or along the bottom on a phone.">
+<meta name="claude:search" content="An offline attendance app for classroom teachers. Add sections, paste the boys' and girls' class lists, and see today's date and learner counts at a glance; take roll call by swiping each learner's card right for present or left for absent, with undo and quick fixes; a monthly summary and learner records come next. Green and cyan theme with tabs on top or along the bottom on a phone.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="favicon.png">
@@ -125,6 +125,48 @@ td input,td select{min-height:38px;padding:4px 8px}
 .savewarn{background:var(--magbg);color:var(--mag);padding:10px max(4vw,16px);font-weight:700}
 .savewarn[hidden]{display:none}
 #installBtn[hidden]{display:none}
+/* roll call */
+.rtop{display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px;margin-bottom:12px}
+.rtop .dwrap{display:flex;align-items:center;gap:6px}
+.rtop input[type=date]{width:auto;min-width:170px;font-weight:700}
+.rtop .iconbtn{flex:none}
+.rprog{flex:1 1 220px}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}.bar .p{background:var(--green2)}.bar .a{background:var(--mag)}
+.rprog p{margin:4px 0 0;font-size:14px;color:var(--mute);font-weight:600}
+.rprog b.p{color:var(--green)}.rprog b.a{color:var(--mag)}
+.dnote{border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600;font-size:15px;background:var(--cyanbg);color:var(--cyan)}
+.dnote.warn{background:var(--magbg);color:var(--mag)}
+.stack{position:relative;height:min(52vh,380px);min-height:290px;max-width:440px;margin:6px auto 14px;user-select:none;-webkit-user-select:none}
+.lcard{position:absolute;inset:0;border-radius:24px;background:var(--bg);border:1px solid var(--line);box-shadow:0 10px 30px rgba(4,60,45,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px;text-align:center;touch-action:pan-y;cursor:grab;will-change:transform}
+.lcard.next{transform:scale(.94) translateY(14px);opacity:.7;box-shadow:none;pointer-events:none}
+.lcard.drag{cursor:grabbing}
+.lcard.fly{transition:transform .25s ease-in,opacity .25s}
+.lcard.back{transition:transform .2s ease-out}
+.lcard .av{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font:800 36px Archivo,sans-serif;color:#fff}
+.lcard .av.M{background:linear-gradient(135deg,#0891b2,#0e7490)}.lcard .av.F{background:linear-gradient(135deg,#db2777,#be185d)}
+.lcard .no{font-weight:800;color:var(--mute);font-size:15px;letter-spacing:.04em}
+.lcard .nm{font:800 clamp(24px,6vw,32px)/1.15 Archivo,sans-serif;letter-spacing:-.01em;overflow-wrap:anywhere}
+.lcard .was{font-size:14px;font-weight:700;border-radius:99px;padding:3px 12px}
+.lcard .was.P{background:var(--panel);color:var(--green)}.lcard .was.A{background:var(--magbg);color:var(--mag)}
+.stamp{position:absolute;top:22px;font:800 26px Archivo,sans-serif;letter-spacing:.06em;border:4px solid;border-radius:12px;padding:2px 12px;opacity:0;pointer-events:none}
+.stamp.p{left:20px;color:var(--green2);transform:rotate(-12deg)}.stamp.a{right:20px;color:var(--mag);transform:rotate(12deg)}
+.rbtns{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;max-width:440px;margin:0 auto}
+.rbtns .btn{min-height:60px;font-size:18px}
+.btn.abs{background:var(--mag);border-color:var(--mag);color:#fff}
+.rhint{text-align:center;color:var(--mute);font-size:14px;margin:10px 0 0}
+.rmore{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0}
+.done{text-align:center;padding:10px 0 4px}
+.done h2{font-size:26px}
+.dstats{display:flex;justify-content:center;gap:12px;margin:12px 0}
+.dstats div{border:1px solid var(--line);border-radius:14px;padding:10px 18px;min-width:110px}
+.dstats b{display:block;font:800 36px/1 Archivo,sans-serif}
+.dstats .p b{color:var(--green)}.dstats .a b{color:var(--mag)}
+.mk{display:inline-flex;gap:4px}
+.mk button{min-width:42px;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:800}
+.mk button.on.P{background:var(--green2);border-color:var(--green2);color:#fff}.mk button.on.A{background:var(--mag);border-color:var(--mag);color:#fff}
+tr.absrow td{background:var(--magbg)}
+@media(prefers-reduced-motion:reduce){.lcard.fly,.lcard.back{transition:none}}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
  header{padding-top:10px;gap:6px 10px}
@@ -139,6 +181,10 @@ td input,td select{min-height:38px;padding:4px 8px}
  .stats{gap:8px}.stat{padding:10px 6px}
  .halves{grid-template-columns:1fr}
  .toast{bottom:90px}
+ .dnote.plain{display:none}
+ .stack{height:min(44vh,360px);min-height:250px;margin-top:0}
+ .lcard .av{width:76px;height:76px;font-size:30px}
+ .rbtns .btn{min-height:54px}
 }
 @media print{header,nav,.no-print{display:none!important}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -223,9 +269,12 @@ td input,td select{min-height:38px;padding:4px 8px}
 </section>
 
 <section class="view" id="v-roll">
-<div class="soon"><svg viewBox="0 0 24 24"><path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 12l2 2 4-4"/></svg>
-<h2>Roll call is coming next</h2>
-<p>Each learner's card will come up one at a time. Swipe right if present, swipe left if absent, with an undo button and a choice of date.</p></div>
+<div class="rtop">
+<div><label for="rDate" style="margin-top:0">Date</label><div class="dwrap"><button type="button" class="iconbtn" id="rPrev" aria-label="Previous day"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><input type="date" id="rDate"><button type="button" class="iconbtn" id="rNext" aria-label="Next day"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+<div class="rprog" id="rProg"></div>
+</div>
+<div id="rNote"></div>
+<div id="rBody"></div>
 </section>
 
 <section class="view" id="v-month">
@@ -296,7 +345,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 const teacher=()=>db.teachers.find(t=>t.id===db.current.teacherId)||null;
 const mySections=()=>db.sections.filter(s=>s.teacherId===db.current.teacherId).sort((a,b)=>secLabel(a).localeCompare(secLabel(b),undefined,{numeric:true}));
 function section(){const t=teacher();if(!t)return null;const id=db.current.section[t.id];const list=mySections();return list.find(s=>s.id===id)||list[0]||null}
-function setSection(id){const t=teacher();if(!t)return;db.current.section[t.id]=id;save();renderAll()}
+function setSection(id){const t=teacher();if(!t)return;db.current.section[t.id]=id;rIdx=null;rHist=[];rReview=false;rShowList=false;save();renderAll()}
 const secLabel=s=>(s.grade?"Grade "+s.grade+" – ":"")+s.name;
 // learners of a section in class record order (boys first), with their learner numbers
 function roster(secId){const l=db.learners.filter(x=>x.sectionId===secId&&x.status!=="dropped");
@@ -335,14 +384,16 @@ function renderHome(){const t=teacher(),now=new Date();
   const c=counts(cur.id);
   h.innerHTML=`<div class="sechead"><h2>${esc(secLabel(cur))}</h2><span class="note">${esc(cur.sy?"School year "+cur.sy:"")}</span></div>
   <div class="stats"><div class="stat t"><b>${c.t}</b><span>Learners</span></div><div class="stat m"><b>${c.m}</b><span>Boys</span></div><div class="stat f"><b>${c.f}</b><span>Girls</span></div></div>
-  ${c.t?`<div class="quick"><button type="button" class="btn" data-go="roll">Start roll call</button><button type="button" class="btn ghost" data-go="learners">See learners</button></div>`
+  ${c.t?`${todayLine(cur)}<div class="quick"><button type="button" class="btn" data-go="roll" id="hRoll">${dayCounts(cur.id,ymd(now)).left<c.t?(dayCounts(cur.id,ymd(now)).left?"Continue roll call":"See today's roll call"):"Start roll call"}</button><button type="button" class="btn ghost" data-go="learners">See learners</button></div>`
        :`<div class="empty"><h2>No learners yet</h2><p>Paste the boys' and girls' names to fill this section.</p><button type="button" class="btn" data-go="learners">Register learners</button></div>`}
   <div class="sechead"><h2>My sections</h2><span class="note">Tap a section to switch to it</span></div>
   <div class="seclist">${list.map(s=>{const k=counts(s.id);return`<button type="button" class="seccard" data-sec="${s.id}" aria-pressed="${s.id===cur.id}"><b>${esc(secLabel(s))}</b><span>${k.t} learners · ${k.m} boys · ${k.f} girls${s.sy?" · "+esc(s.sy):""}</span></button>`}).join("")}
   <button type="button" class="seccard add" id="hAdd">+ Add a section</button></div>`;
-  h.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>setSection(b.dataset.sec));
+  h.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>setSection(b.dataset.sec));const hr=$("#hRoll");if(hr)hr.addEventListener("click",()=>{if(rDate!==ymd(new Date()))setRollDate(ymd(new Date()))});
   $("#hAdd").onclick=newSection}
 
+function todayLine(s){const k=dayCounts(s.id,ymd(new Date()));if(!k.p&&!k.a)return `<p class="dnote">Today's roll call has not started yet.</p>`;
+  return `<p class="dnote">Today: <b>${k.p} present</b>, <b>${k.a} absent</b>${k.left?`, ${k.left} not yet marked`:""}.</p>`}
 /* ---------- learners: sections ---------- */
 let editingSec=null;
 function newSection(){editingSec=null;showingNew=true;go("learners");renderLearners();fillSecForm();$("#sGrade").focus()}
@@ -465,8 +516,86 @@ addEventListener("appinstalled",()=>{deferred=null;$("#installBtn").hidden=true;
 $("#installBtn").onclick=async()=>{if(!deferred){$("#installSheet").hidden=false;return}deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$("#installBtn").hidden=true};
 try{if("serviceWorker" in navigator&&(location.protocol=="https:"||location.hostname=="localhost"||location.hostname=="127.0.0.1"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}catch(e){}
 
+/* ---------- roll call ----------
+ Marks go to db.attendance[sectionId][date][learnerId] = "P" or "A".
+ Cards follow class record order; the next card is the first learner not yet marked, unless the teacher is going through again. */
+let rDate=ymd(new Date()),rIdx=null,rHist=[],rReview=false,rBusy=false,rShowList=false;
+const dayMarks=(secId,date,make)=>{const a=db.attendance[secId]||(make?(db.attendance[secId]={}):{});return a[date]||(make?(a[date]={}):{})};
+function dayCounts(secId,date){const r=roster(secId),m=dayMarks(secId,date);let p=0,a=0;for(const x of r){if(m[x.id]==="P")p++;else if(m[x.id]==="A")a++}return{t:r.length,p,a,left:r.length-p-a}}
+function parseYmd(s){const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)}
+function niceDate(s,opt){return parseYmd(s).toLocaleDateString("en-PH",opt||{weekday:"long",month:"long",day:"numeric",year:"numeric"})}
+const initials=n=>{const[sur,first]=n.split(",");const a=(first||"").trim()[0]||"",b=(sur||"").trim()[0]||"";return (a+b).toUpperCase()||"?"};
+function firstOpen(r,m,from){for(let i=from||0;i<r.length;i++)if(!m[r[i].id])return i;return r.length}
+function setRollDate(d){const today=ymd(new Date());if(d>today){toast("You can't take attendance for a future date");d=today}rDate=d;rIdx=null;rHist=[];rReview=false;rShowList=false;renderRoll()}
+$("#rDate").onchange=e=>{if(e.target.value)setRollDate(e.target.value)};
+$("#rPrev").onclick=()=>{const d=parseYmd(rDate);d.setDate(d.getDate()-1);setRollDate(ymd(d))};
+$("#rNext").onclick=()=>{const d=parseYmd(rDate);d.setDate(d.getDate()+1);setRollDate(ymd(d))};
+function mark(id,val){const s=section();const m=dayMarks(s.id,rDate,true);rHist.push({date:rDate,ids:[id],prev:[m[id]||null],idx:rIdx});m[id]=val;save();try{navigator.vibrate&&navigator.vibrate(val==="A"?[15,40,15]:12)}catch(e){}}
+function advance(){const s=section(),r=roster(s.id),m=dayMarks(s.id,rDate);rIdx=rReview?rIdx+1:firstOpen(r,m,rIdx+1);if(!rReview&&rIdx>=r.length)rIdx=firstOpen(r,m,0);if(rReview&&rIdx>=r.length)rReview=false}
+function undo(){const h=rHist.pop();if(!h)return;const s=section();const m=dayMarks(s.id,h.date,true);h.ids.forEach((id,i)=>{if(h.prev[i])m[id]=h.prev[i];else delete m[id]});save();rDate=h.date;rIdx=h.idx;rShowList=false;renderAll();toast("Undone")}
+function decide(val){if(rBusy)return;const s=section();if(!s)return;const r=roster(s.id);const x=r[rIdx];if(!x)return;
+  const c=$("#rCard");const go=()=>{mark(x.id,val);advance();rBusy=false;renderAll()};
+  if(!c||matchMedia("(prefers-reduced-motion: reduce)").matches){go();return}
+  rBusy=true;c.classList.add("fly");c.style.transform=`translateX(${val==="P"?"":"-"}130%) rotate(${val==="P"?18:-18}deg)`;c.style.opacity="0";
+  c.querySelector(".stamp."+(val==="P"?"p":"a")).style.opacity=1;setTimeout(go,240)}
+function restAllPresent(){const s=section(),r=roster(s.id),m=dayMarks(s.id,rDate,true);const ids=r.filter(x=>!m[x.id]).map(x=>x.id);if(!ids.length)return;
+  rHist.push({date:rDate,ids,prev:ids.map(()=>null),idx:rIdx});ids.forEach(id=>m[id]="P");save();rReview=false;rIdx=r.length;renderAll();toast(ids.length+" marked present")}
+function rProg(s){const k=dayCounts(s.id,rDate),t=k.t||1;
+  $("#rProg").innerHTML=`<div class="bar" aria-hidden="true"><i class="p" style="width:${k.p/t*100}%"></i><i class="a" style="width:${k.a/t*100}%"></i></div><p><b class="p">${k.p} present</b> · <b class="a">${k.a} absent</b> · ${k.left} left of ${k.t}</p>`;return k}
+function renderRoll(){const s=section(),body=$("#rBody");$("#rDate").value=rDate;$("#rDate").max=ymd(new Date());$("#rNext").disabled=rDate>=ymd(new Date());
+  if(!s){$("#rProg").innerHTML="";$("#rNote").innerHTML="";body.innerHTML=`<div class="empty"><h2>No section yet</h2><p>Add a section and its learners first.</p><button type="button" class="btn" data-go="learners">Go to Learners</button></div>`;return}
+  const r=roster(s.id),m=dayMarks(s.id,rDate),k=rProg(s);
+  const wd=parseYmd(rDate).getDay(),cal=(db.calendar[s.id]||{})[rDate];
+  $("#rNote").innerHTML=cal?`<div class="dnote warn">${niceDate(rDate)} is marked as a ${cal.type==="suspension"?"class suspension":"holiday"}${cal.note?": "+esc(cal.note):""}. It won't count as a school day.</div>`
+    :wd===0||wd===6?`<div class="dnote warn">${niceDate(rDate)} is a ${wd===0?"Sunday":"Saturday"}. You can still mark attendance if you held class.</div>`
+    :`<div class="dnote plain">${esc(secLabel(s))} · ${niceDate(rDate)}</div>`;
+  if(!r.length){body.innerHTML=`<div class="empty"><h2>No learners yet</h2><p>Paste the boys' and girls' names first.</p><button type="button" class="btn" data-go="learners">Register learners</button></div>`;return}
+  if(rIdx===null||rIdx>r.length)rIdx=firstOpen(r,m,0);
+  const undoBtn=`<button type="button" class="btn ghost" id="rUndo"${rHist.length?"":" disabled"} aria-label="Undo">↶ Undo</button>`;
+  if(rIdx>=r.length||rShowList){
+    const abs=r.filter(x=>m[x.id]==="A");
+    body.innerHTML=`${rShowList?"":`<div class="done"><h2>${k.left?"Roll call paused":"Roll call done!"}</h2><p class="note">${esc(secLabel(s))} · ${niceDate(rDate)}</p>
+      <div class="dstats"><div class="p"><b>${k.p}</b>Present</div><div class="a"><b>${k.a}</b>Absent</div></div>
+      ${abs.length?`<p><b>Absent:</b> ${abs.map(x=>esc(x.name)).join("; ")}</p>`:k.left?"":`<p><b>Everyone is present.</b></p>`}</div>`}
+      <div class="rmore">${undoBtn}<button type="button" class="btn ghost" id="rAgain">Go through the cards again</button>${rShowList?`<button type="button" class="btn ghost" id="rCards">Back to cards</button>`:""}</div>
+      <h2>Fix a mark</h2><p class="note">Tap P or A to change a learner's mark for this day.</p>${markTable(r,m)}
+      <div class="btns"><button type="button" class="btn danger" id="rClear">Clear this day's marks</button></div>`;
+    wireList(s);return}
+  const x=r[rIdx],y=r.slice(rIdx+1).find(z=>rReview||!m[z.id]);
+  const card=(z,cls,id)=>`<div class="lcard ${cls}"${id?` id="${id}"`:""}>${id?`<span class="stamp p">PRESENT</span><span class="stamp a">ABSENT</span>`:""}<div class="av ${z.sex}" aria-hidden="true">${esc(initials(z.name))}</div><div class="no">NO. ${z.no} · ${z.sex==="M"?"BOY":"GIRL"}</div><div class="nm">${esc(z.name)}</div>${m[z.id]?`<span class="was ${m[z.id]}">Marked ${m[z.id]==="P"?"present":"absent"}</span>`:""}</div>`;
+  body.innerHTML=`<div class="stack">${y?card(y,"next"):""}${card(x,"",`rCard`)}</div>
+   <div class="rbtns"><button type="button" class="btn abs" id="rA">✕ Absent</button>${undoBtn}<button type="button" class="btn" id="rP">✓ Present</button></div>
+   <p class="rhint">Swipe right if present, left if absent. On a keyboard, use → and ←.</p>
+   <div class="rmore">${k.left>1?`<button type="button" class="btn ghost small" id="rRest">Mark all remaining present</button>`:""}<button type="button" class="btn ghost small" id="rList">Show the whole list</button></div>`;
+  $("#rA").onclick=()=>decide("A");$("#rP").onclick=()=>decide("P");$("#rUndo").onclick=undo;
+  const rr=$("#rRest");if(rr)rr.onclick=restAllPresent;$("#rList").onclick=()=>{rShowList=true;renderRoll()};
+  swipe($("#rCard"))}
+function markTable(r,m){const row=x=>`<tr class="${m[x.id]==="A"?"absrow":""}"><td class="num">${x.no}</td><td>${esc(x.name)}</td><td class="act"><span class="mk"><button type="button" class="P${m[x.id]==="P"?" on":""}" data-mk="P" data-id="${x.id}" aria-label="Present">P</button><button type="button" class="A${m[x.id]==="A"?" on":""}" data-mk="A" data-id="${x.id}" aria-label="Absent">A</button></span></td></tr>`;
+  const b=r.filter(x=>x.sex==="M"),g=r.filter(x=>x.sex==="F");
+  return `<table><tbody>${b.length?`<tr class="grp m"><td colspan="3">MALE (${b.length})</td></tr>`+b.map(row).join(""):""}${g.length?`<tr class="grp f"><td colspan="3">FEMALE (${g.length})</td></tr>`+g.map(row).join(""):""}</tbody></table>`}
+let clrT;
+function wireList(s){const body=$("#rBody");$("#rUndo").onclick=undo;
+  $("#rAgain").onclick=()=>{rReview=true;rIdx=0;rShowList=false;renderRoll();scrollTo(0,0)};
+  const c=$("#rCards");if(c)c.onclick=()=>{rShowList=false;renderRoll()};
+  body.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{const m=dayMarks(s.id,rDate,true),id=b.dataset.id;rHist.push({date:rDate,ids:[id],prev:[m[id]||null],idx:rIdx});
+    if(m[id]===b.dataset.mk)delete m[id];else m[id]=b.dataset.mk;save();const y=scrollY;renderAll();scrollTo(0,y)});
+  $("#rClear").onclick=e=>{const b=e.currentTarget;if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tap again to clear all marks for "+niceDate(rDate,{month:"short",day:"numeric"});clearTimeout(clrT);clrT=setTimeout(()=>{b.classList.remove("sure");b.textContent="Clear this day's marks"},5000);return}
+    const m=dayMarks(s.id,rDate,true),ids=Object.keys(m);rHist.push({date:rDate,ids,prev:ids.map(i=>m[i]),idx:0});delete db.attendance[s.id][rDate];save();rIdx=0;rReview=false;rShowList=false;renderAll();toast("Marks cleared. Tap Undo to bring them back.")}}
+function swipe(c){let x0=0,y0=0,dx=0,on=false,id=null;const w=()=>c.offsetWidth;
+  const stP=c.querySelector(".stamp.p"),stA=c.querySelector(".stamp.a");
+  c.addEventListener("pointerdown",e=>{if(rBusy||e.button>0)return;on=true;id=e.pointerId;x0=e.clientX;y0=e.clientY;dx=0;c.classList.remove("back")});
+  c.addEventListener("pointermove",e=>{if(!on||e.pointerId!==id)return;dx=e.clientX-x0;const dy=e.clientY-y0;
+    if(!c.classList.contains("drag")){if(Math.abs(dx)<8)return;if(Math.abs(dy)>Math.abs(dx)){on=false;return}c.classList.add("drag");try{c.setPointerCapture(id)}catch(err){}}
+    c.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;const t=Math.min(1,Math.abs(dx)/(w()*.3));stP.style.opacity=dx>0?t:0;stA.style.opacity=dx<0?t:0});
+  const end=()=>{if(!on)return;on=false;const dragged=c.classList.contains("drag");c.classList.remove("drag");if(!dragged)return;
+    if(Math.abs(dx)>Math.min(120,w()*.28)){decide(dx>0?"P":"A");return}
+    c.classList.add("back");c.style.transform="";stP.style.opacity=stA.style.opacity=0};
+  c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end);c.addEventListener("lostpointercapture",end)}
+document.addEventListener("keydown",e=>{if(!$("#v-roll").classList.contains("on")||e.target.closest("input,textarea,select")||!$("#rCard"))return;
+  if(e.key==="ArrowRight"){e.preventDefault();decide("P")}else if(e.key==="ArrowLeft"){e.preventDefault();decide("A")}else if((e.key==="z"&&(e.ctrlKey||e.metaKey))||e.key==="Backspace"){e.preventDefault();undo()}});
+
 /* ---------- start ---------- */
-function renderAll(){renderPicker();renderHome();renderLearners()}
+function renderAll(){renderPicker();renderHome();renderLearners();renderRoll()}
 // refresh the greeting and date when the app comes back after midnight or after a while
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderHome()});
 addEventListener("storage",e=>{if(e.key===KEY){try{db=normalize(JSON.parse(e.newValue))}catch(x){}renderAll()}});
