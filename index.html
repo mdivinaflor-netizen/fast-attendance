@@ -210,7 +210,8 @@ tr.absrow td{background:var(--magbg)}
 .rep th{background:var(--panel);text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);text-align:center}
 .rep td.c{text-align:center;font-variant-numeric:tabular-nums}
 .rep td.rm{font-size:13px}
-.rep thead th:nth-child(2){min-width:180px;width:30%}.rep td button.link{font:inherit;font-weight:600}
+.rep th.n{width:78px;max-width:78px;white-space:normal;word-break:normal;line-height:1.2}
+.rep th.nm{min-width:180px;width:30%}.rep td.mo{white-space:nowrap}.rep td button.link{font:inherit;font-weight:600}
 .rep tr.tot td{font-weight:800;background:var(--panel)}
 .scroll{overflow-x:auto}
 .sheetday label{margin-top:14px}
@@ -691,7 +692,7 @@ function renderMonth(){const s=section(),body=$("#mBody");$("#mMonth").value=mMo
    ${st.missing.length?`<div class="dnote warn">No roll call yet on ${st.missing.length} school day${st.missing.length==1?"":"s"}: ${absText(st.missing).replace(/^\w+ /,"")}. Those days count as school days but not as present or absent. Mark them as holidays if there were no classes.</div>`:""}
    <div class="btns" style="margin-bottom:16px"><button type="button" class="btn" id="mPdf">Export PDF</button><button type="button" class="btn" id="mJpg">Export JPG</button><button type="button" class="btn ghost" id="mCsv">Download CSV</button></div><p class="note">Open the PDF to print it, or send the JPG to a group chat.</p></div>
    ${st.r.length?`<div class="rep"><div class="rephead"><h2>Monthly Attendance Report</h2><p><b>${esc(secLabel(s))}</b>${s.sy?" · S.Y. "+esc(s.sy):""} · ${esc(monthName(mMonth))}${t?" · Adviser: "+esc(t.name):""}</p></div>
-   <div class="scroll"><table><thead><tr><th>Learner No.</th><th>Learner Name</th><th>No. of School Days</th><th>Days Present</th><th>Days Absent</th><th>Remarks</th></tr></thead><tbody>
+   <div class="scroll"><table><thead><tr><th class="n">Learner No.</th><th class="nm">Learner Name</th><th class="n">No. of School Days</th><th class="n">Days Present</th><th class="n">Days Absent</th><th>Remarks</th></tr></thead><tbody>
    ${b.length?`<tr class="grp m"><td colspan="6">MALE</td></tr>`+b.map(rows).join(""):""}
    ${gl.length?`<tr class="grp f"><td colspan="6">FEMALE</td></tr>`+gl.map(rows).join(""):""}
    <tr class="tot"><td></td><td>TOTAL (${b.length} boy${b.length==1?"":"s"}, ${gl.length} girl${gl.length==1?"":"s"})</td><td class="c">${st.school.length}</td><td class="c">${T.p}</td><td class="c">${T.a}</td><td></td></tr>
@@ -738,8 +739,8 @@ function renderRecords(){const s=section(),body=$("#recBody"),sel=$("#recSel"),s
   const T=months.reduce((t,m)=>(t.d+=m.days,t.p+=m.p,t.a+=m.a,t),{d:0,p:0,a:0});const rate=T.p+T.a?Math.round(T.p/(T.p+T.a)*100):null;
   body.innerHTML=`<div class="rep"><div class="rephead"><h2>${esc(x.name)}</h2><p>Learner No. ${x.no} · ${x.sex==="M"?"Male":"Female"} · <b>${esc(secLabel(s))}</b> · S.Y. ${esc(recSY)}</p></div>
    <div class="recstats"><div class="stat t"><b>${T.d}</b><span>School days</span></div><div class="stat t"><b>${T.p}</b><span>Days present</span></div><div class="stat f"><b>${T.a}</b><span>Days absent</span></div><div class="stat m"><b>${rate===null?"–":rate+"%"}</b><span>Attendance rate</span></div></div>
-   ${months.length?`<div class="scroll"><table><thead><tr><th>Month</th><th>No. of School Days</th><th>Days Present</th><th>Days Absent</th><th>Dates Absent</th></tr></thead><tbody>
-   ${months.map(m=>`<tr><td><button type="button" class="link" data-m="${m.ym}">${esc(monthName(m.ym))}</button></td><td class="c">${m.days}</td><td class="c">${m.p}</td><td class="c">${m.a}</td><td class="rm">${absText(m.abs)}</td></tr>`).join("")}
+   ${months.length?`<div class="scroll"><table><thead><tr><th>Month</th><th class="n">No. of School Days</th><th class="n">Days Present</th><th class="n">Days Absent</th><th>Dates Absent</th></tr></thead><tbody>
+   ${months.map(m=>`<tr><td class="mo"><button type="button" class="link" data-m="${m.ym}">${esc(monthName(m.ym))}</button></td><td class="c">${m.days}</td><td class="c">${m.p}</td><td class="c">${m.a}</td><td class="rm">${absText(m.abs)}</td></tr>`).join("")}
    <tr class="tot"><td>TOTAL</td><td class="c">${T.d}</td><td class="c">${T.p}</td><td class="c">${T.a}</td><td></td></tr></tbody></table></div>`:`<div class="empty"><p>No roll call recorded for this learner in S.Y. ${esc(recSY)} yet.</p></div>`}
    <p class="note">Attendance rate counts only days with roll call. School days per month leave out weekends, holidays and class suspensions.</p></div>
    <div class="btns no-print"><button type="button" class="btn" id="recPdf">Export PDF</button><button type="button" class="btn" id="recJpg">Export JPG</button><button type="button" class="btn ghost" id="recCsv">Download CSV</button><button type="button" class="btn ghost" id="recNext">Next learner →</button></div>`;
