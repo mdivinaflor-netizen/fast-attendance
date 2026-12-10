@@ -167,6 +167,21 @@ td input,td select{min-height:38px;padding:4px 8px}
 .mk button.on.P{background:var(--green2);border-color:var(--green2);color:#fff}.mk button.on.A{background:var(--mag);border-color:var(--mag);color:#fff}
 tr.absrow td{background:var(--magbg)}
 @media(prefers-reduced-motion:reduce){.lcard.fly,.lcard.back{transition:none}}
+/* home insights */
+.absl{position:relative;display:grid;gap:6px;margin-bottom:8px}
+.ab{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;align-items:center;gap:10px;padding:6px 8px;border-radius:10px}
+.ab.warn{background:var(--magbg)}
+.abn{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.wsign{color:var(--mag);font-size:20px;line-height:1}
+.ab.warn .abn{color:var(--mag);font-weight:800}
+.abt{display:flex;align-items:center;gap:8px}
+.abt i{display:block;height:16px;border-radius:99px;background:var(--cyan);flex:none;max-width:calc(100% - 34px)}
+.ab.warn .abt i{background:var(--mag)}
+.abt b{font:800 18px Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.ab.warn .abt b{color:var(--mag)}
+.perf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.pf{border-radius:999px;padding:5px 12px;font-weight:700;font-size:14px;background:var(--panel);border:1px solid var(--line);color:var(--green)}
+@media(max-width:600px){.ab{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n b" "t t"}.abn{grid-area:n}.ab .btn{grid-area:b}.abt{grid-area:t}}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
  header{padding-top:10px;gap:6px 10px}
@@ -281,6 +296,7 @@ tr.absrow td{background:var(--magbg)}
 <div><label for="sGrade">Grade</label><input id="sGrade" placeholder="6" autocomplete="off"></div>
 <div><label for="sName">Section name</label><input id="sName" placeholder="DEL PILAR" autocomplete="off"></div>
 <div><label for="sSY">School year</label><input id="sSY" placeholder="2026-2027" autocomplete="off"></div>
+<div style="grid-column:1/-1"><label for="sSchool">School name <span class="note">(shown on parent letters)</span></label><input id="sSchool" placeholder="Name of your school" autocomplete="off"></div>
 </div>
 <div class="btns"><button type="button" class="btn" id="sSave">Save section</button><button type="button" class="btn ghost" id="sCancel" hidden>Cancel</button><button type="button" class="btn danger" id="sDel" hidden>Delete section</button></div>
 <div class="msg" id="sMsg"></div>
@@ -442,13 +458,13 @@ function renderHome(){const t=teacher(),now=new Date();
   const c=counts(cur.id);
   h.innerHTML=`<div class="sechead"><h2>${esc(secLabel(cur))}</h2><span class="note">${esc(cur.sy?"School year "+cur.sy:"")}</span></div>
   <div class="stats"><div class="stat t"><b>${c.t}</b><span>Learners</span></div><div class="stat m"><b>${c.m}</b><span>Boys</span></div><div class="stat f"><b>${c.f}</b><span>Girls</span></div></div>
-  ${c.t?`${todayLine(cur)}<div class="quick"><button type="button" class="btn" data-go="roll" id="hRoll">${dayCounts(cur.id,ymd(now)).left<c.t?(dayCounts(cur.id,ymd(now)).left?"Continue roll call":"See today's roll call"):"Start roll call"}</button><button type="button" class="btn ghost" data-go="learners">See learners</button></div>`
+  ${c.t?`${todayLine(cur)}<div class="quick"><button type="button" class="btn" data-go="roll" id="hRoll">${dayCounts(cur.id,ymd(now)).left<c.t?(dayCounts(cur.id,ymd(now)).left?"Continue roll call":"See today's roll call"):"Start roll call"}</button><button type="button" class="btn ghost" data-go="learners">See learners</button></div>${homeInsights(cur)}`
        :`<div class="empty"><h2>No learners yet</h2><p>Paste the boys' and girls' names to fill this section.</p><button type="button" class="btn" data-go="learners">Register learners</button></div>`}
   <div class="sechead"><h2>My sections</h2><span class="note">Tap a section to switch to it</span></div>
   <div class="seclist">${list.map(s=>{const k=counts(s.id);return`<button type="button" class="seccard" data-sec="${s.id}" aria-pressed="${s.id===cur.id}"><b>${esc(secLabel(s))}</b><span>${k.t} learners · ${k.m} boys · ${k.f} girls${s.sy?" · "+esc(s.sy):""}</span></button>`}).join("")}
   <button type="button" class="seccard add" id="hAdd">+ Add a section</button></div>`;
   h.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>setSection(b.dataset.sec));const hr=$("#hRoll");if(hr)hr.addEventListener("click",()=>{if(rDate!==ymd(new Date()))setRollDate(ymd(new Date()))});
-  $("#hAdd").onclick=newSection}
+  $("#hAdd").onclick=newSection;if(c.t)wireInsights(cur)}
 
 function todayLine(s){const k=dayCounts(s.id,ymd(new Date()));if(!k.p&&!k.a)return `<p class="dnote">Today's roll call has not started yet.</p>`;
   return `<p class="dnote">Today: <b>${k.p} present</b>, <b>${k.a} absent</b>${k.left?`, ${k.left} not yet marked`:""}.</p>`}
@@ -457,16 +473,16 @@ let editingSec=null;
 function newSection(){editingSec=null;showingNew=true;go("learners");renderLearners();fillSecForm();$("#sGrade").focus()}
 function fillSecForm(){const s=editingSec&&db.sections.find(x=>x.id===editingSec);
   $("#secTitle").textContent=s?"Edit section":"Add a section";
-  $("#sGrade").value=s?s.grade:"";$("#sName").value=s?s.name:"";$("#sSY").value=s?s.sy:(mySections().slice(-1)[0]||{}).sy||defaultSY();
+  $("#sGrade").value=s?s.grade:"";$("#sName").value=s?s.name:"";$("#sSY").value=s?s.sy:(mySections().slice(-1)[0]||{}).sy||defaultSY();$("#sSchool").value=s?s.school||"":(mySections().slice(-1)[0]||{}).school||"";
   $("#sCancel").hidden=!s&&!mySections().length;$("#sDel").hidden=!s;$("#sDel").classList.remove("sure");$("#sDel").textContent="Delete section";$("#sMsg").textContent=""}
 let showingNew=false;
 function defaultSY(){const d=new Date(),y=d.getFullYear();return d.getMonth()>=5?y+"-"+(y+1):(y-1)+"-"+y}
-$("#sSave").onclick=()=>{const grade=$("#sGrade").value.trim(),name=$("#sName").value.trim(),sy=$("#sSY").value.trim(),m=$("#sMsg");
+$("#sSave").onclick=()=>{const grade=$("#sGrade").value.trim(),name=$("#sName").value.trim(),sy=$("#sSY").value.trim(),school=$("#sSchool").value.trim(),m=$("#sMsg");
   if(!name){m.className="msg bad";m.textContent="Type the section name.";$("#sName").focus();return}
   const dup=mySections().find(s=>s.id!==editingSec&&s.name.toLowerCase()===name.toLowerCase()&&String(s.grade).toLowerCase()===grade.toLowerCase()&&s.sy===sy);
   if(dup){m.className="msg bad";m.textContent="You already have this section.";return}
-  if(editingSec){Object.assign(db.sections.find(x=>x.id===editingSec),{grade,name,sy});save();editingSec=null;showingNew=false;renderAll();toast("Section saved");return}
-  const s={id:uid(),teacherId:db.current.teacherId,grade,name,sy,createdAt:Date.now()};db.sections.push(s);db.current.section[db.current.teacherId]=s.id;showingNew=false;save();renderAll();toast(secLabel(s)+" added. Now paste your learners.");$("#pM").focus()};
+  if(editingSec){Object.assign(db.sections.find(x=>x.id===editingSec),{grade,name,sy,school});save();editingSec=null;showingNew=false;renderAll();toast("Section saved");return}
+  const s={id:uid(),teacherId:db.current.teacherId,grade,name,sy,school,createdAt:Date.now()};db.sections.push(s);db.current.section[db.current.teacherId]=s.id;showingNew=false;save();renderAll();toast(secLabel(s)+" added. Now paste your learners.");$("#pM").focus()};
 $("#sCancel").onclick=()=>{editingSec=null;showingNew=false;renderLearners()};
 let delT;$("#sDel").onclick=()=>{const b=$("#sDel");const s=db.sections.find(x=>x.id===editingSec);if(!s)return;
   if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tap again to delete "+secLabel(s)+" and all its records";clearTimeout(delT);delT=setTimeout(()=>{b.classList.remove("sure");b.textContent="Delete section"},5000);return}
@@ -805,6 +821,55 @@ function recordRep(s,x,months,T,rate){return{title:"Learner Attendance Record",s
    rows:[...months.map(m=>[monthName(m.ym),m.days,m.p,m.a,absText(m.abs)]),{total:1,cells:["TOTAL",T.d,T.p,T.a,""]}],
    cols:{1:{halign:"center",cellWidth:24},2:{halign:"center",cellWidth:22},3:{halign:"center",cellWidth:22}},
    file:`record-${slug(x.name)}-${recSY}`}}
+
+/* ---------- home: absences, letters, perfect attendance ----------
+ Counts only school days (dayKind "school") in the chosen period, up to today. */
+let hPer="sy",hAll=false;const WARN=20;
+function periodRange(s,per){const today=ymd(new Date());if(per==="month")return{from:today.slice(0,7)+"-01",to:today,label:monthName(today.slice(0,7))};
+  const sy=s.sy&&/^\d{4}/.test(s.sy)?parseInt(s.sy):parseInt(syOf(today));return{from:sy+"-06-01",to:today,label:"S.Y. "+sy+"-"+(sy+1)}}
+function periodStats(s,per){const R=periodRange(s,per),r=roster(s.id),att=db.attendance[s.id]||{},per2={};
+  for(const x of r)per2[x.id]={x,p:0,a:0,abs:[]};
+  for(const d of Object.keys(att).sort()){if(d<R.from||d>R.to||dayKind(s.id,d)!=="school")continue;const m=att[d];
+    for(const x of r){if(m[x.id]==="P")per2[x.id].p++;else if(m[x.id]==="A"){per2[x.id].a++;per2[x.id].abs.push(d)}}}
+  return{R,list:Object.values(per2)}}
+function absByMonth(ds){const g={};ds.forEach(d=>(g[d.slice(0,7)]=g[d.slice(0,7)]||[]).push(d));return Object.values(g).map(absText).join("; ")}
+function homeInsights(s){const{R,list}=periodStats(s,hPer);const abs=list.filter(q=>q.a).sort((a,b)=>b.a-a.a||a.x.no-b.x.no);
+  const perfect=list.filter(q=>!q.a&&q.p);const max=Math.max(WARN+1,...abs.map(q=>q.a));const shown=hAll?abs:abs.slice(0,10);
+  const warnN=abs.filter(q=>q.a>WARN).length;
+  return `<div class="sechead" style="margin-top:6px"><h2>Most absences</h2><span class="chips" style="margin:0">${[["sy","School year"],["month","This month"]].map(([v,l])=>`<button type="button" class="chip" data-per="${v}" aria-pressed="${hPer===v}">${l}</button>`).join("")}</span></div>
+  <p class="note">${esc(R.label)}, highest to lowest. More than ${WARN} absences gets a warning sign.${warnN?` <b style="color:var(--mag)">${warnN} learner${warnN==1?"":"s"} past ${WARN}.</b>`:""}</p>
+  ${abs.length?`<div class="absl">${shown.map(q=>`<div class="ab${q.a>WARN?" warn":""}"><div class="abn">${q.a>WARN?`<span class="wsign" title="More than ${WARN} absences" aria-label="Warning">⚠</span>`:""}<span>${q.x.no}. ${esc(q.x.name)}</span></div>
+     <div class="abt"><i style="width:${Math.max(4,q.a/max*100)}%"></i><b>${q.a}</b></div><button type="button" class="btn small ghost" data-letter="${q.x.id}" aria-label="Parent letter for ${esc(q.x.name)}">Letter</button></div>`).join("")}</div>
+     ${abs.length>10?`<button type="button" class="link" id="hAllBtn">${hAll?"Show top 10":"Show all "+abs.length}</button>`:""}`
+   :`<div class="empty"><p>No absences recorded for ${esc(R.label)} yet.</p></div>`}
+  <div class="sechead" style="margin-top:20px"><h2>Perfect attendance</h2><span class="note">${perfect.length} learner${perfect.length==1?"":"s"} · ${esc(R.label)}</span></div>
+  ${perfect.length?`<div class="perf">${perfect.map(q=>`<span class="pf ${q.x.sex}">★ ${esc(q.x.name)}</span>`).join("")}</div>`:`<div class="empty"><p>${list.some(q=>q.p)?"No learner has perfect attendance in this period yet.":"Take roll call to see who has perfect attendance."}</p></div>`}`}
+function wireInsights(s){const h=$("#homeBody");
+  h.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>{hPer=b.dataset.per;hAll=false;renderHome()});
+  const a=$("#hAllBtn");if(a)a.onclick=()=>{hAll=!hAll;renderHome()};
+  h.querySelectorAll("[data-letter]").forEach(b=>b.onclick=()=>{const{R,list}=periodStats(s,hPer);const q=list.find(z=>z.x.id===b.dataset.letter);if(q)makeLetter(s,q,R)})}
+async function makeLetter(s,q,R){try{await document.fonts.ready}catch(e){}
+  const W=1240,H=1754,M=110,F='"Public Sans",Arial,sans-serif',c=document.createElement("canvas"),x=c.getContext("2d");c.width=W;c.height=H;
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#000";x.textBaseline="top";
+  const wrap=(t,w,font)=>{x.font=font;const out=[];let line="";for(const wd of t.split(" ")){const tt=line?line+" "+wd:wd;if(x.measureText(tt).width>w&&line){out.push(line);line=wd}else line=tt}out.push(line);return out};
+  let y=M;const para=(t,font,gap,align)=>{const ls=wrap(t,W-2*M,font);x.font=font;x.textAlign=align||"left";ls.forEach(l=>{x.fillText(l,align==="center"?W/2:M,y);y+=40});y+=gap||22};
+  const t=teacher(),today=new Date().toLocaleDateString("en-PH",{year:"numeric",month:"long",day:"numeric"});
+  if(s.school)para(s.school.toUpperCase(),"800 34px "+F,0,"center");
+  para(secLabel(s)+(s.sy?" · S.Y. "+s.sy:""),"20px "+F,10,"center");
+  x.fillRect(M,y,W-2*M,3);y+=40;
+  para("NOTICE OF ABSENCES","800 36px "+F,22,"center");
+  para(today,"24px "+F,22);
+  para("To the Parent/Guardian of","24px "+F,0);para(q.x.name,"700 26px "+F,0);para(secLabel(s),"24px "+F,30);
+  para("Dear Parent/Guardian,","24px "+F,22);
+  const asOf=parseYmd(R.to).toLocaleDateString("en-PH",{month:"long",day:"numeric",year:"numeric"});
+  para(`This is to inform you that your child, ${q.x.name}, has incurred a total of ${q.a} absence${q.a==1?"":"s"} for ${R.label}, as of ${asOf}.`,"24px "+F,22);
+  para("Dates absent: "+absByMonth(q.abs)+".","24px "+F,22);
+  if(q.a>WARN)para(`Your child's absences are now more than ${WARN} days. We kindly ask you to visit the school and talk with the class adviser as soon as possible, so that we can help your child catch up and avoid falling behind.`,"700 24px "+F,22);
+  else para("Regular attendance is important for your child's learning. We kindly ask you to talk with your child about these absences and to let the class adviser know of any concerns.","24px "+F,22);
+  para("Thank you for your support and cooperation.","24px "+F,40);
+  para("Respectfully,","24px "+F,8);para(t?t.name:"Class Adviser","700 24px "+F,0);para("Class Adviser, "+secLabel(s),"24px "+F,22);
+  x.fillStyle="#555";x.font="italic 19px "+F;x.textAlign="center";x.fillText("This is a system-generated letter. No signature is required.",W/2,H-M);
+  const blob=await new Promise(ok=>c.toBlob(ok,"image/jpeg",.92));await shareOrSave(blob,`absence-letter-${slug(q.x.name)}.jpg`,"image/jpeg","Notice of absences","Letter saved to your downloads")}
 
 /* ---------- start ---------- */
 function renderAll(){renderPicker();renderHome();renderLearners();renderRoll();renderMonth();renderRecords()}
