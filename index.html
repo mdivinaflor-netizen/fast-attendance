@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fast Attendance</title>
-<meta name="claude:search" content="An offline attendance app for classroom teachers. Add sections, paste the boys' and girls' class lists, and see today's date and learner counts at a glance; take roll call by swiping each learner's card right for present or left for absent, with undo and quick fixes; mark holidays and class suspensions on a month calendar, print the monthly attendance report, and see each learner's record. Green and cyan theme with tabs on top or along the bottom on a phone.">
+<meta name="claude:search" content="An offline attendance app for classroom teachers. Add sections, paste the boys' and girls' class lists, and see today's date and learner counts at a glance; take roll call by swiping each learner's card right for present or left for absent, with undo and quick fixes; mark holidays and class suspensions on a month calendar, export the monthly attendance report as PDF or JPG, and see each learner's record. Green and cyan theme with tabs on top or along the bottom on a phone.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="favicon.png">
@@ -689,16 +689,16 @@ function renderMonth(){const s=section(),body=$("#mBody");$("#mMonth").value=mMo
    <div class="legend"><span><i class="h"></i>Holiday</span><span><i class="s"></i>Class suspension</span><span><i class="w"></i>Weekend</span><span><b style="color:var(--green)">present</b>/<b style="color:var(--mag)">absent</b> on days with roll call</span><span><b style="color:var(--mag)">—</b> no roll call yet</span></div>
    <p class="note">Tap a day to mark it as a holiday or class suspension, or to open its roll call.</p>
    ${st.missing.length?`<div class="dnote warn">No roll call yet on ${st.missing.length} school day${st.missing.length==1?"":"s"}: ${absText(st.missing).replace(/^\w+ /,"")}. Those days count as school days but not as present or absent. Mark them as holidays if there were no classes.</div>`:""}
-   <div class="btns" style="margin-bottom:16px"><button type="button" class="btn" id="mPrint">Print report</button><button type="button" class="btn ghost" id="mCsv">Download CSV</button></div></div>
+   <div class="btns" style="margin-bottom:16px"><button type="button" class="btn" id="mPdf">Export PDF</button><button type="button" class="btn" id="mJpg">Export JPG</button><button type="button" class="btn ghost" id="mCsv">Download CSV</button></div><p class="note">Open the PDF to print it, or send the JPG to a group chat.</p></div>
    ${st.r.length?`<div class="rep"><div class="rephead"><h2>Monthly Attendance Report</h2><p><b>${esc(secLabel(s))}</b>${s.sy?" · S.Y. "+esc(s.sy):""} · ${esc(monthName(mMonth))}${t?" · Adviser: "+esc(t.name):""}</p></div>
    <div class="scroll"><table><thead><tr><th>Learner No.</th><th>Learner Name</th><th>No. of School Days</th><th>Days Present</th><th>Days Absent</th><th>Remarks</th></tr></thead><tbody>
    ${b.length?`<tr class="grp m"><td colspan="6">MALE</td></tr>`+b.map(rows).join(""):""}
    ${gl.length?`<tr class="grp f"><td colspan="6">FEMALE</td></tr>`+gl.map(rows).join(""):""}
-   <tr class="tot"><td></td><td>TOTAL (${b.length} boys, ${gl.length} girls)</td><td class="c">${st.school.length}</td><td class="c">${T.p}</td><td class="c">${T.a}</td><td></td></tr>
+   <tr class="tot"><td></td><td>TOTAL (${b.length} boy${b.length==1?"":"s"}, ${gl.length} girl${gl.length==1?"":"s"})</td><td class="c">${st.school.length}</td><td class="c">${T.p}</td><td class="c">${T.a}</td><td></td></tr>
    </tbody></table></div></div>`:`<div class="empty"><p>Register learners to see the monthly report.</p></div>`}`;
   body.querySelectorAll("[data-day]").forEach(x=>x.onclick=()=>openDay(x.dataset.day));
   body.querySelectorAll("[data-rec]").forEach(x=>x.onclick=()=>{recId=x.dataset.rec;go("records");renderRecords()});
-  $("#mPrint").onclick=()=>window.print();
+  $("#mPdf").onclick=()=>makePdf(monthRep(s,st));$("#mJpg").onclick=()=>makeJpg(monthRep(s,st));
   $("#mCsv").onclick=()=>{const head=["Learner No.","Learner Name","Sex","No. of School Days","Days Present","Days Absent","Remarks"];
     downloadCsv(`attendance-${slug(secLabel(s))}-${mMonth}.csv`,[head,...st.r.map(x=>{const q=st.per[x.id];return[x.no,x.name,x.sex,st.school.length,q.p,q.a,q.abs.length?"Absent: "+absText(q.abs):""]})])}}
 function openDay(d){const s=section();dayEdit=d;const c=(db.calendar[s.id]||{})[d],k=dayKind(s.id,d),wd=parseYmd(d).getDay();
@@ -742,11 +742,68 @@ function renderRecords(){const s=section(),body=$("#recBody"),sel=$("#recSel"),s
    ${months.map(m=>`<tr><td><button type="button" class="link" data-m="${m.ym}">${esc(monthName(m.ym))}</button></td><td class="c">${m.days}</td><td class="c">${m.p}</td><td class="c">${m.a}</td><td class="rm">${absText(m.abs)}</td></tr>`).join("")}
    <tr class="tot"><td>TOTAL</td><td class="c">${T.d}</td><td class="c">${T.p}</td><td class="c">${T.a}</td><td></td></tr></tbody></table></div>`:`<div class="empty"><p>No roll call recorded for this learner in S.Y. ${esc(recSY)} yet.</p></div>`}
    <p class="note">Attendance rate counts only days with roll call. School days per month leave out weekends, holidays and class suspensions.</p></div>
-   <div class="btns no-print"><button type="button" class="btn" id="recPrint">Print record</button><button type="button" class="btn ghost" id="recCsv">Download CSV</button><button type="button" class="btn ghost" id="recNext">Next learner →</button></div>`;
+   <div class="btns no-print"><button type="button" class="btn" id="recPdf">Export PDF</button><button type="button" class="btn" id="recJpg">Export JPG</button><button type="button" class="btn ghost" id="recCsv">Download CSV</button><button type="button" class="btn ghost" id="recNext">Next learner →</button></div>`;
   body.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mMonth=b.dataset.m;go("month");renderMonth()});
-  $("#recPrint").onclick=()=>window.print();
+  $("#recPdf").onclick=()=>makePdf(recordRep(s,x,months,T,rate));$("#recJpg").onclick=()=>makeJpg(recordRep(s,x,months,T,rate));
   $("#recCsv").onclick=()=>downloadCsv(`record-${slug(x.name)}-${recSY}.csv`,[["Learner No.","Learner Name","Month","No. of School Days","Days Present","Days Absent","Dates Absent"],...months.map(m=>[x.no,x.name,monthName(m.ym),m.days,m.p,m.a,absText(m.abs)]),["","","TOTAL",T.d,T.p,T.a,""]]);
   $("#recNext").onclick=()=>{const i=r.findIndex(z=>z.id===recId);recId=r[(i+1)%r.length].id;renderRecords();scrollTo(0,0)}}
+
+/* ---------- print and PDF ----------
+ Reports are exported as PDF or JPG, which work in installed phone apps where printing often doesn't.
+ On phones the file goes to the share sheet (Print, Files, Drive, Messenger); elsewhere it is saved to downloads. */
+let libP=null;
+function loadLibs(){if(libP)return libP;const one=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  libP=one("lib/jspdf.umd.min.js").then(()=>one("lib/jspdf.plugin.autotable.min.js")).catch(e=>{libP=null;throw e});return libP}
+async function makePdf(rep){toast("Making the PDF…");
+  try{await loadLibs()}catch(e){toast("Could not load the PDF maker. Open the app once with internet, then try again.");return}
+  const doc=new window.jspdf.jsPDF({unit:"mm",format:rep.format||"a4",orientation:"portrait"});const W=doc.internal.pageSize.getWidth();
+  doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text(rep.title,W/2,14,{align:"center"});
+  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(rep.sub,W/2,20,{align:"center",maxWidth:W-24});
+  const body=rep.rows.map(r=>r.group?[{content:r.group,colSpan:rep.head.length,styles:{fontStyle:"bold",halign:"left",fillColor:[238,238,238]}}]:r.total?r.cells.map(c=>({content:String(c),styles:{fontStyle:"bold"}})):r.map(String));
+  const at=window.autoTable||(window.jspdf.jsPDF.API.autoTable&&((d,o)=>d.autoTable(o)));
+  at(doc,{startY:25,head:[rep.head],body,theme:"grid",margin:{left:12,right:12},styles:{font:"helvetica",fontSize:9,textColor:0,lineColor:0,lineWidth:.2,cellPadding:1.6,valign:"middle"},
+    headStyles:{fillColor:[225,225,225],textColor:0,fontStyle:"bold",halign:"center"},columnStyles:rep.cols||{}});
+  await shareOrSave(doc.output("blob"),rep.file+".pdf","application/pdf",rep.title,"PDF saved to your downloads")}
+/* JPG: the same report drawn on a canvas, white page, black grid */
+async function makeJpg(rep){try{await document.fonts.ready}catch(e){}
+  const W=1240,M=50,F='"Public Sans",Arial,sans-serif',c=document.createElement("canvas"),x=c.getContext("2d");
+  // column widths from the PDF widths (mm) scaled to the page; the widest free column shares what is left
+  const n=rep.head.length,fixed={},avail=W-2*M;let used=0,free=[];
+  for(let i=0;i<n;i++){const cw=rep.cols&&rep.cols[i]&&rep.cols[i].cellWidth;if(cw){fixed[i]=cw*avail/186;used+=fixed[i]}else free.push(i)}
+  const ws=[...Array(n)].map((_,i)=>fixed[i]??(avail-used)/free.length);
+  const center=i=>rep.cols&&rep.cols[i]&&rep.cols[i].halign==="center";
+  const wrap=(t,w,font)=>{x.font=font;const out=[];for(const para of String(t).split("\n")){let line="";for(const wd of para.split(" ")){const tt=line?line+" "+wd:wd;if(x.measureText(tt).width>w-16&&line){out.push(line);line=wd}else line=tt}out.push(line)}return out};
+  const LH=26,body="17px "+F,bold="700 17px "+F,headF="700 16px "+F;
+  const rows=[{head:1,cells:rep.head},...rep.rows.map(r=>r.group?{group:r.group}:r.total?{tot:1,cells:r.cells}:{cells:r})];
+  const lay=rows.map(r=>{if(r.group)return{r,h:LH+12};const f=r.head?headF:r.tot?bold:body;const lines=r.cells.map((t,i)=>wrap(t,ws[i],f));return{r,lines,f,h:Math.max(...lines.map(l=>l.length))*LH+12}});
+  const H=Math.max(1754,M+110+lay.reduce((t,l)=>t+l.h,0)+M);c.width=W;c.height=H;
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#000";x.textBaseline="top";x.textAlign="center";
+  x.font="800 30px "+F;x.fillText(rep.title,W/2,M);
+  x.font="17px "+F;wrap(rep.sub,avail,x.font).forEach((l,i)=>x.fillText(l,W/2,M+44+i*24));
+  let y=M+110;x.lineWidth=1.5;x.strokeStyle="#000";
+  for(const l of lay){let cx=M;
+    if(l.r.group){x.fillStyle="#eee";x.fillRect(M,y,avail,l.h);x.strokeRect(M,y,avail,l.h);x.fillStyle="#000";x.font=bold;x.textAlign="left";x.fillText(l.r.group,M+8,y+6+4)}
+    else{if(l.r.head||l.r.tot){x.fillStyle=l.r.head?"#e1e1e1":"#f4f4f4";x.fillRect(M,y,avail,l.h);x.fillStyle="#000"}
+      l.r.cells.forEach((_,i)=>{x.strokeRect(cx,y,ws[i],l.h);x.font=l.f;const ctr=l.r.head||center(i);x.textAlign=ctr?"center":"left";
+        l.lines[i].forEach((t,k)=>x.fillText(t,ctr?cx+ws[i]/2:cx+8,y+6+4+k*LH));cx+=ws[i]})}
+    y+=l.h}
+  const blob=await new Promise(ok=>c.toBlob(ok,"image/jpeg",.92));await shareOrSave(blob,rep.file+".jpg","image/jpeg",rep.title,"Picture saved to your downloads")}
+async function shareOrSave(blob,name,type,title,msg){
+  try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title});return}}catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast(msg)}
+
+function monthRep(s,st){const t=teacher(),row=x=>{const q=st.per[x.id];return[x.no,x.name,st.school.length,q.p,q.a,q.abs.length?"Absent: "+absText(q.abs):""]};
+  const b=st.r.filter(x=>x.sex==="M"),g=st.r.filter(x=>x.sex==="F");let P=0,A=0;st.r.forEach(x=>{P+=st.per[x.id].p;A+=st.per[x.id].a});
+  return{title:"Monthly Attendance Report",sub:secLabel(s)+(s.sy?" · S.Y. "+s.sy:"")+" · "+monthName(mMonth)+(t?" · Adviser: "+t.name:""),
+   head:["Learner No.","Learner Name","No. of School Days","Days Present","Days Absent","Remarks"],
+   rows:[...(b.length?[{group:"MALE"},...b.map(row)]:[]),...(g.length?[{group:"FEMALE"},...g.map(row)]:[]),{total:1,cells:["",`TOTAL (${b.length} boy${b.length==1?"":"s"}, ${g.length} girl${g.length==1?"":"s"})`,st.school.length,P,A,""]}],
+   cols:{0:{halign:"center",cellWidth:16},2:{halign:"center",cellWidth:20},3:{halign:"center",cellWidth:18},4:{halign:"center",cellWidth:18},5:{cellWidth:52}},
+   file:`attendance-${slug(secLabel(s))}-${mMonth}`}}
+function recordRep(s,x,months,T,rate){return{title:"Learner Attendance Record",sub:`${x.name} · Learner No. ${x.no} · ${x.sex==="M"?"Male":"Female"} · ${secLabel(s)} · S.Y. ${recSY}${rate===null?"":" · Attendance rate "+rate+"%"}`,
+   head:["Month","No. of School Days","Days Present","Days Absent","Dates Absent"],
+   rows:[...months.map(m=>[monthName(m.ym),m.days,m.p,m.a,absText(m.abs)]),{total:1,cells:["TOTAL",T.d,T.p,T.a,""]}],
+   cols:{1:{halign:"center",cellWidth:24},2:{halign:"center",cellWidth:22},3:{halign:"center",cellWidth:22}},
+   file:`record-${slug(x.name)}-${recSY}`}}
 
 /* ---------- start ---------- */
 function renderAll(){renderPicker();renderHome();renderLearners();renderRoll();renderMonth();renderRecords()}
