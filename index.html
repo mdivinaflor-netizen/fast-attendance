@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fast Attendance</title>
-<meta name="claude:search" content="An offline attendance app for classroom teachers. Add sections, paste the boys' and girls' class lists, and see today's date and learner counts at a glance; take roll call by swiping each learner's card right for present or left for absent, with undo and quick fixes; mark holidays and class suspensions on a month calendar, export the monthly attendance report as PDF or JPG, and see each learner's record. Green and cyan theme with tabs on top or along the bottom on a phone.">
+<meta name="claude:search" content="An offline attendance app for classroom teachers. Add sections, paste the male and female class lists, and see today's date and learner counts at a glance; take roll call by swiping each learner's card right for present or left for absent, with undo and quick fixes; mark holidays and class suspensions on a month calendar, export the monthly attendance report as PDF or JPG, and see each learner's record. Green and cyan theme with tabs on top or along the bottom on a phone.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="favicon.png">
@@ -305,8 +305,8 @@ tr.absrow td{background:var(--magbg)}
 <h2>Paste your class list</h2>
 <p class="note">One name per line, for example <b>DELA CRUZ, JUAN P.</b> You can copy a column straight from your class record or spreadsheet. Names already in the section are skipped.</p>
 <div class="halves">
-<div><label for="pM" class="lab-m">Male</label><textarea id="pM" placeholder="Paste the boys' names here"></textarea></div>
-<div><label for="pF" class="lab-f">Female</label><textarea id="pF" placeholder="Paste the girls' names here"></textarea></div>
+<div><label for="pM" class="lab-m">Male</label><textarea id="pM" placeholder="Paste the male learners' names here"></textarea></div>
+<div><label for="pF" class="lab-f">Female</label><textarea id="pF" placeholder="Paste the female learners' names here"></textarea></div>
 </div>
 <label style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="pSort" checked style="width:22px;min-height:22px">Arrange names A to Z</label>
 <div class="btns"><button type="button" class="btn" id="pGo">Add learners</button></div>
@@ -315,7 +315,7 @@ tr.absrow td{background:var(--magbg)}
 </div>
 <div>
 <div class="sechead"><h2 id="lHead">Learners</h2><span class="note" id="lCount"></span></div>
-<p class="note">Learner numbers follow class record order: boys first, then girls.</p>
+<p class="note">Learner numbers follow class record order: male first, then female.</p>
 <div id="lList"></div>
 <div class="box" style="margin-top:16px" id="oneBox">
 <h2>Add one learner</h2>
@@ -397,7 +397,7 @@ tr.absrow td{background:var(--magbg)}
  teachers:  [{id,name,createdAt}]
  sections:  [{id,teacherId,grade,name,sy,createdAt}]
  learners:  [{id,sectionId,name,sex:"M"|"F",order,status:"active",addedAt}]
-            Learner no. is worked out from the list: active boys by order, then active girls.
+            Learner no. is worked out from the list: active male learners by order, then active female.
  attendance:{sectionId:{"YYYY-MM-DD":{learnerId:"P"|"A"}}}          (roll call, step 2)
  calendar:  {sectionId:{"YYYY-MM-DD":{type:"holiday"|"suspension",note}}} (monthly, step 3)
  current:   {teacherId, section:{teacherId:sectionId}}
@@ -421,7 +421,7 @@ const mySections=()=>db.sections.filter(s=>s.teacherId===db.current.teacherId).s
 function section(){const t=teacher();if(!t)return null;const id=db.current.section[t.id];const list=mySections();return list.find(s=>s.id===id)||list[0]||null}
 function setSection(id){const t=teacher();if(!t)return;db.current.section[t.id]=id;rIdx=null;rHist=[];rReview=false;rShowList=false;save();renderAll()}
 const secLabel=s=>(s.grade?"Grade "+s.grade+" – ":"")+s.name;
-// learners of a section in class record order (boys first), with their learner numbers
+// learners of a section in class record order (male first), with their learner numbers
 function roster(secId){const l=db.learners.filter(x=>x.sectionId===secId&&x.status!=="dropped");
   const by=sex=>l.filter(x=>x.sex===sex).sort((a,b)=>a.order-b.order);
   return [...by("M"),...by("F")].map((x,i)=>Object.assign({},x,{no:i+1}))}
@@ -457,11 +457,11 @@ function renderHome(){const t=teacher(),now=new Date();
   if(!cur){h.innerHTML=`<div class="empty"><h2>Let's set up your first section</h2><p>Add your grade and section, then paste the names of your learners.</p><button type="button" class="btn" id="hFirst">+ Add a section</button></div>`;$("#hFirst").onclick=newSection;return}
   const c=counts(cur.id);
   h.innerHTML=`<div class="sechead"><h2>${esc(secLabel(cur))}</h2><span class="note">${esc(cur.sy?"School year "+cur.sy:"")}</span></div>
-  <div class="stats"><div class="stat t"><b>${c.t}</b><span>Learners</span></div><div class="stat m"><b>${c.m}</b><span>Boys</span></div><div class="stat f"><b>${c.f}</b><span>Girls</span></div></div>
+  <div class="stats"><div class="stat t"><b>${c.t}</b><span>Learners</span></div><div class="stat m"><b>${c.m}</b><span>Male</span></div><div class="stat f"><b>${c.f}</b><span>Female</span></div></div>
   ${c.t?`${todayLine(cur)}<div class="quick"><button type="button" class="btn" data-go="roll" id="hRoll">${dayCounts(cur.id,ymd(now)).left<c.t?(dayCounts(cur.id,ymd(now)).left?"Continue roll call":"See today's roll call"):"Start roll call"}</button><button type="button" class="btn ghost" data-go="learners">See learners</button></div>${homeInsights(cur)}`
-       :`<div class="empty"><h2>No learners yet</h2><p>Paste the boys' and girls' names to fill this section.</p><button type="button" class="btn" data-go="learners">Register learners</button></div>`}
+       :`<div class="empty"><h2>No learners yet</h2><p>Paste the male and female learners' names to fill this section.</p><button type="button" class="btn" data-go="learners">Register learners</button></div>`}
   <div class="sechead"><h2>My sections</h2><span class="note">Tap a section to switch to it</span></div>
-  <div class="seclist">${list.map(s=>{const k=counts(s.id);return`<button type="button" class="seccard" data-sec="${s.id}" aria-pressed="${s.id===cur.id}"><b>${esc(secLabel(s))}</b><span>${k.t} learners · ${k.m} boys · ${k.f} girls${s.sy?" · "+esc(s.sy):""}</span></button>`}).join("")}
+  <div class="seclist">${list.map(s=>{const k=counts(s.id);return`<button type="button" class="seccard" data-sec="${s.id}" aria-pressed="${s.id===cur.id}"><b>${esc(secLabel(s))}</b><span>${k.t} learners · ${k.m} male · ${k.f} female${s.sy?" · "+esc(s.sy):""}</span></button>`}).join("")}
   <button type="button" class="seccard add" id="hAdd">+ Add a section</button></div>`;
   h.querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>setSection(b.dataset.sec));const hr=$("#hRoll");if(hr)hr.addEventListener("click",()=>{if(rDate!==ymd(new Date()))setRollDate(ymd(new Date()))});
   $("#hAdd").onclick=newSection;if(c.t)wireInsights(cur)}
@@ -502,7 +502,7 @@ $("#pGo").onclick=()=>{const s=section(),m=$("#pMsg");if(!s)return;const sort=$(
   const a=addNames(s.id,$("#pM").value.split(/\r?\n/),"M",sort),b=addNames(s.id,$("#pF").value.split(/\r?\n/),"F",sort);
   if(!a.added&&!b.added&&!a.skipped&&!b.skipped){m.className="msg bad";m.textContent="Paste at least one name in the Male or Female box.";return}
   save();$("#pM").value=$("#pF").value="";renderAll();
-  m.className="msg ok";m.textContent=`Added ${a.added} boy${a.added==1?"":"s"} and ${b.added} girl${b.added==1?"":"s"}.`+((a.skipped+b.skipped)?` Skipped ${a.skipped+b.skipped} name${a.skipped+b.skipped==1?"":"s"} already in the section.`:"")};
+  m.className="msg ok";m.textContent=`Added ${a.added} male and ${b.added} female learner${a.added+b.added==1?"":"s"}.`+((a.skipped+b.skipped)?` Skipped ${a.skipped+b.skipped} name${a.skipped+b.skipped==1?"":"s"} already in the section.`:"")};
 $("#oGo").onclick=()=>{const s=section(),m=$("#oMsg");if(!s)return;const n=$("#oName").value;
   if(!cleanName(n)){m.className="msg bad";m.textContent="Type the learner's name.";return}
   const r=addNames(s.id,[n],$("#oSex").value,$("#pSort").checked);
@@ -510,8 +510,8 @@ $("#oGo").onclick=()=>{const s=section(),m=$("#oMsg");if(!s)return;const n=$("#o
   save();$("#oName").value="";renderAll();m.className="msg ok";m.textContent="Learner added."};
 let editL=null,sureL=null,sureT;
 function renderList(){const s=section(),box=$("#lList");if(!s){box.innerHTML="";$("#lCount").textContent="";return}
-  const r=roster(s.id),c=counts(s.id);$("#lHead").textContent=secLabel(s);$("#lCount").textContent=`${c.t} learners · ${c.m} boys · ${c.f} girls`;
-  if(!r.length){box.innerHTML=`<div class="empty"><p>No learners yet. Paste the boys' and girls' names in the Paste your class list box.</p></div>`;return}
+  const r=roster(s.id),c=counts(s.id);$("#lHead").textContent=secLabel(s);$("#lCount").textContent=`${c.t} learners · ${c.m} male · ${c.f} female`;
+  if(!r.length){box.innerHTML=`<div class="empty"><p>No learners yet. Paste the male and female learners' names in the Paste your class list box.</p></div>`;return}
   const row=x=>editL===x.id
    ?`<tr><td class="num">${x.no}</td><td><input id="eName" value="${esc(x.name)}" aria-label="Name"></td><td style="width:90px"><select id="eSex" aria-label="Sex"><option value="M"${x.sex=="M"?" selected":""}>Male</option><option value="F"${x.sex=="F"?" selected":""}>Female</option></select></td><td class="act"><button type="button" class="btn small" data-save="${x.id}">Save</button> <button type="button" class="btn small ghost" data-cancel>Cancel</button></td></tr>`
    :`<tr><td class="num">${x.no}</td><td>${esc(x.name)}</td><td><span class="badge ${x.sex}">${x.sex}</span></td><td class="act"><button type="button" class="btn small ghost" data-edit="${x.id}">Edit</button> <button type="button" class="btn small danger${sureL===x.id?" sure":""}" data-del="${x.id}">${sureL===x.id?"Remove?":"Remove"}</button></td></tr>`;
@@ -623,7 +623,7 @@ function renderRoll(){const s=section(),body=$("#rBody");$("#rDate").value=rDate
   $("#rNote").innerHTML=cal?`<div class="dnote warn">${niceDate(rDate)} is marked as a ${cal.type==="suspension"?"class suspension":"holiday"}${cal.note?": "+esc(cal.note):""}. It won't count as a school day.</div>`
     :wd===0||wd===6?`<div class="dnote warn">${niceDate(rDate)} is a ${wd===0?"Sunday":"Saturday"}. You can still mark attendance if you held class.</div>`
     :`<div class="dnote plain">${esc(secLabel(s))} · ${niceDate(rDate)}</div>`;
-  if(!r.length){body.innerHTML=`<div class="empty"><h2>No learners yet</h2><p>Paste the boys' and girls' names first.</p><button type="button" class="btn" data-go="learners">Register learners</button></div>`;return}
+  if(!r.length){body.innerHTML=`<div class="empty"><h2>No learners yet</h2><p>Paste the male and female learners' names first.</p><button type="button" class="btn" data-go="learners">Register learners</button></div>`;return}
   if(rIdx===null||rIdx>r.length)rIdx=firstOpen(r,m,0);
   const undoBtn=`<button type="button" class="btn ghost" id="rUndo"${rHist.length?"":" disabled"} aria-label="Undo">↶ Undo</button>`;
   if(rIdx>=r.length||rShowList){
@@ -636,7 +636,7 @@ function renderRoll(){const s=section(),body=$("#rBody");$("#rDate").value=rDate
       <div class="btns"><button type="button" class="btn danger" id="rClear">Clear this day's marks</button></div>`;
     wireList(s);return}
   const x=r[rIdx],y=r.slice(rIdx+1).find(z=>rReview||!m[z.id]);
-  const card=(z,cls,id)=>`<div class="lcard ${cls}"${id?` id="${id}"`:""}>${id?`<span class="stamp p">PRESENT</span><span class="stamp a">ABSENT</span>`:""}<div class="av ${z.sex}" aria-hidden="true">${esc(initials(z.name))}</div><div class="no">NO. ${z.no} · ${z.sex==="M"?"BOY":"GIRL"}</div><div class="nm">${esc(z.name)}</div>${m[z.id]?`<span class="was ${m[z.id]}">Marked ${m[z.id]==="P"?"present":"absent"}</span>`:""}</div>`;
+  const card=(z,cls,id)=>`<div class="lcard ${cls}"${id?` id="${id}"`:""}>${id?`<span class="stamp p">PRESENT</span><span class="stamp a">ABSENT</span>`:""}<div class="av ${z.sex}" aria-hidden="true">${esc(initials(z.name))}</div><div class="no">NO. ${z.no} · ${z.sex==="M"?"MALE":"FEMALE"}</div><div class="nm">${esc(z.name)}</div>${m[z.id]?`<span class="was ${m[z.id]}">Marked ${m[z.id]==="P"?"present":"absent"}</span>`:""}</div>`;
   body.innerHTML=`<div class="stack">${y?card(y,"next"):""}${card(x,"",`rCard`)}</div>
    <div class="rbtns"><button type="button" class="btn abs" id="rA">✕ Absent</button>${undoBtn}<button type="button" class="btn" id="rP">✓ Present</button></div>
    <p class="rhint">Swipe right if present, left if absent. On a keyboard, use → and ←.</p>
@@ -711,7 +711,7 @@ function renderMonth(){const s=section(),body=$("#mBody");$("#mMonth").value=mMo
    <div class="scroll"><table><thead><tr><th class="n">Learner No.</th><th class="nm">Learner Name</th><th class="n">No. of School Days</th><th class="n">Days Present</th><th class="n">Days Absent</th><th>Remarks</th></tr></thead><tbody>
    ${b.length?`<tr class="grp m"><td colspan="6">MALE</td></tr>`+b.map(rows).join(""):""}
    ${gl.length?`<tr class="grp f"><td colspan="6">FEMALE</td></tr>`+gl.map(rows).join(""):""}
-   <tr class="tot"><td></td><td>TOTAL (${b.length} boy${b.length==1?"":"s"}, ${gl.length} girl${gl.length==1?"":"s"})</td><td class="c">${st.school.length}</td><td class="c">${T.p}</td><td class="c">${T.a}</td><td></td></tr>
+   <tr class="tot"><td></td><td>TOTAL (${b.length} male, ${gl.length} female)</td><td class="c">${st.school.length}</td><td class="c">${T.p}</td><td class="c">${T.a}</td><td></td></tr>
    </tbody></table></div></div>`:`<div class="empty"><p>Register learners to see the monthly report.</p></div>`}`;
   body.querySelectorAll("[data-day]").forEach(x=>x.onclick=()=>openDay(x.dataset.day));
   body.querySelectorAll("[data-rec]").forEach(x=>x.onclick=()=>{recId=x.dataset.rec;go("records");renderRecords()});
@@ -744,7 +744,7 @@ $("#recSel").onchange=e=>{recId=e.target.value;renderRecords()};
 $("#recSY").onchange=e=>{recSY=e.target.value;renderRecords()};
 function renderRecords(){const s=section(),body=$("#recBody"),sel=$("#recSel"),sys=$("#recSY");
   if(!s){sel.innerHTML="";sys.innerHTML="";body.innerHTML=`<div class="empty"><h2>No section yet</h2><p>Add a section and its learners first.</p><button type="button" class="btn" data-go="learners">Go to Learners</button></div>`;return}
-  const r=roster(s.id);if(!r.length){sel.innerHTML="";sys.innerHTML="";body.innerHTML=`<div class="empty"><h2>No learners yet</h2><p>Paste the boys' and girls' names first.</p><button type="button" class="btn" data-go="learners">Register learners</button></div>`;return}
+  const r=roster(s.id);if(!r.length){sel.innerHTML="";sys.innerHTML="";body.innerHTML=`<div class="empty"><h2>No learners yet</h2><p>Paste the male and female learners' names first.</p><button type="button" class="btn" data-go="learners">Register learners</button></div>`;return}
   if(!r.some(x=>x.id===recId))recId=r[0].id;
   sel.innerHTML=r.map(x=>`<option value="${x.id}"${x.id===recId?" selected":""}>${x.no}. ${esc(x.name)}</option>`).join("");
   const years=new Set([syOf(ymd(new Date()))]);if(s.sy&&/^\d{4}/.test(s.sy))years.add(parseInt(s.sy)+"-"+(parseInt(s.sy)+1));Object.keys(db.attendance[s.id]||{}).forEach(d=>years.add(syOf(d)));
@@ -813,7 +813,7 @@ function monthRep(s,st){const t=teacher(),row=x=>{const q=st.per[x.id];return[x.
   const b=st.r.filter(x=>x.sex==="M"),g=st.r.filter(x=>x.sex==="F");let P=0,A=0;st.r.forEach(x=>{P+=st.per[x.id].p;A+=st.per[x.id].a});
   return{title:"Monthly Attendance Report",sub:secLabel(s)+(s.sy?" · S.Y. "+s.sy:"")+" · "+monthName(mMonth)+(t?" · Adviser: "+t.name:""),
    head:["Learner No.","Learner Name","No. of School Days","Days Present","Days Absent","Remarks"],
-   rows:[...(b.length?[{group:"MALE"},...b.map(row)]:[]),...(g.length?[{group:"FEMALE"},...g.map(row)]:[]),{total:1,cells:["",`TOTAL (${b.length} boy${b.length==1?"":"s"}, ${g.length} girl${g.length==1?"":"s"})`,st.school.length,P,A,""]}],
+   rows:[...(b.length?[{group:"MALE"},...b.map(row)]:[]),...(g.length?[{group:"FEMALE"},...g.map(row)]:[]),{total:1,cells:["",`TOTAL (${b.length} male, ${g.length} female)`,st.school.length,P,A,""]}],
    cols:{0:{halign:"center",cellWidth:16},2:{halign:"center",cellWidth:20},3:{halign:"center",cellWidth:18},4:{halign:"center",cellWidth:18},5:{cellWidth:52}},
    file:`attendance-${slug(secLabel(s))}-${mMonth}`}}
 function recordRep(s,x,months,T,rate){return{title:"Learner Attendance Record",sub:`${x.name} · Learner No. ${x.no} · ${x.sex==="M"?"Male":"Female"} · ${secLabel(s)} · S.Y. ${recSY}${rate===null?"":" · Attendance rate "+rate+"%"}`,
