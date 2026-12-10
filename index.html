@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fast Attendance</title>
-<meta name="claude:search" content="An offline attendance app for classroom teachers. Add sections, paste the boys' and girls' class lists, and see today's date and learner counts at a glance; take roll call by swiping each learner's card right for present or left for absent, with undo and quick fixes; a monthly summary and learner records come next. Green and cyan theme with tabs on top or along the bottom on a phone.">
+<meta name="claude:search" content="An offline attendance app for classroom teachers. Add sections, paste the boys' and girls' class lists, and see today's date and learner counts at a glance; take roll call by swiping each learner's card right for present or left for absent, with undo and quick fixes; mark holidays and class suspensions on a month calendar, print the monthly attendance report, and see each learner's record. Green and cyan theme with tabs on top or along the bottom on a phone.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="favicon.png">
@@ -187,6 +187,51 @@ tr.absrow td{background:var(--magbg)}
  .rbtns .btn{min-height:54px}
 }
 @media print{header,nav,.no-print{display:none!important}}
+/* monthly + records */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0 8px}
+.cal .wd{font-size:12px;font-weight:800;color:var(--mute);text-align:center;padding:2px 0}
+.cal button{min-height:58px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;font-size:12px;line-height:1.15}
+.cal button b{font-size:16px}
+.cal button.we{background:var(--panel);color:var(--mute)}
+.cal button.hol{background:var(--magbg);border-color:var(--mag);color:var(--mag)}
+.cal button.sus{background:var(--cyanbg);border-color:var(--cyan);color:var(--cyan)}
+.cal button.today{outline:3px solid var(--green2);outline-offset:-2px}
+.cal button.fut{opacity:.65}
+.cal .pa{font-weight:700}.cal .pa .a{color:var(--mag)}.cal .pa .p{color:var(--green)}
+.cal .miss{color:var(--mag);font-weight:800}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-bottom:16px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
+.legend .h{background:var(--magbg);border-color:var(--mag)}.legend .s{background:var(--cyanbg);border-color:var(--cyan)}.legend .w{background:var(--panel)}
+.rep{margin-top:8px}
+.rephead{text-align:center;margin-bottom:10px}
+.rephead h2{margin:0 0 2px}.rephead p{margin:0;color:var(--mute);font-size:14px}
+.rep table{font-size:15px}
+.rep th,.rep td{border:1px solid var(--line);padding:6px 8px}
+.rep th{background:var(--panel);text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);text-align:center}
+.rep td.c{text-align:center;font-variant-numeric:tabular-nums}
+.rep td.rm{font-size:13px}
+.rep thead th:nth-child(2){min-width:180px;width:30%}.rep td button.link{font:inherit;font-weight:600}
+.rep tr.tot td{font-weight:800;background:var(--panel)}
+.scroll{overflow-x:auto}
+.sheetday label{margin-top:14px}
+.opts{display:grid;gap:8px;margin-top:8px}
+.opts button{min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:700;text-align:left;padding:0 14px}
+.opts button[aria-pressed=true]{border-color:var(--green);background:var(--panel)}
+.recstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+@media(max-width:700px){.recstats{grid-template-columns:repeat(2,minmax(0,1fr))}.cal button{min-height:52px;font-size:11px}.cal button b{font-size:14px}}
+@media print{
+ body{background:#fff;color:#000;font-size:12px}
+ main{padding:0;max-width:none}
+ .view:not(.on){display:none!important}
+ .savewarn,.toast,.sheet,.privacy{display:none!important}
+ .rep th,.rep td{border:1px solid #000;padding:3px 5px;color:#000;background:#fff!important}
+ .rep table{font-size:12px}
+ .rep tr.grp td{background:#eee!important;color:#000!important}
+ .rephead p{color:#000}
+ .rep td button.link{font-weight:400}
+ @page{margin:12mm}
+}
+
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -278,15 +323,19 @@ tr.absrow td{background:var(--magbg)}
 </section>
 
 <section class="view" id="v-month">
-<div class="soon"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>
-<h2>Monthly summary is on the way</h2>
-<p>Mark holidays and class suspensions so they don't count as school days, and print a monthly report: learner number, name, school days, days present, days absent, and the dates absent.</p></div>
+<div class="rtop no-print">
+<div><label for="mMonth" style="margin-top:0">Month</label><div class="dwrap"><button type="button" class="iconbtn" id="mPrev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><input type="month" id="mMonth"><button type="button" class="iconbtn" id="mNext" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+<div class="rprog" id="mSum"></div>
+</div>
+<div id="mBody"></div>
 </section>
 
 <section class="view" id="v-records">
-<div class="soon"><svg viewBox="0 0 24 24"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
-<h2>Learner records are on the way</h2>
-<p>See each learner's attendance month by month, with the dates they were absent.</p></div>
+<div class="rtop no-print">
+<div style="flex:1 1 260px"><label for="recSel" style="margin-top:0">Learner</label><select id="recSel"></select></div>
+<div><label for="recSY" style="margin-top:0">School year</label><select id="recSY"></select></div>
+</div>
+<div id="recBody"></div>
 </section>
 </main>
 
@@ -299,6 +348,14 @@ tr.absrow td{background:var(--magbg)}
 <div class="msg" id="tMsg"></div>
 </div></div>
 
+<div class="sheet" id="daySheet" hidden><div class="card sheetday" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+<h2 id="dTitle"></h2>
+<p class="note" id="dInfo"></p>
+<div class="opts" id="dOpts"></div>
+<label for="dNote">Note (optional)</label><input id="dNote" placeholder="Bonifacio Day, typhoon, school activity" autocomplete="off">
+<label id="dAllRow" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="dAll" checked style="width:22px;min-height:22px">Apply to all my sections</label>
+<div class="btns"><button type="button" class="btn" id="dSave">Save</button><button type="button" class="btn ghost" id="dRoll">Open roll call</button><button type="button" class="btn ghost" data-close>Cancel</button></div>
+</div></div>
 <div class="sheet" id="installSheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="iTitle">
 <h2 id="iTitle">Install the app</h2>
 <p><b>Android or laptop (Chrome or Edge):</b> tap the install button at the top, or open the browser menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>
@@ -594,8 +651,105 @@ function swipe(c){let x0=0,y0=0,dx=0,on=false,id=null;const w=()=>c.offsetWidth;
 document.addEventListener("keydown",e=>{if(!$("#v-roll").classList.contains("on")||e.target.closest("input,textarea,select")||!$("#rCard"))return;
   if(e.key==="ArrowRight"){e.preventDefault();decide("P")}else if(e.key==="ArrowLeft"){e.preventDefault();decide("A")}else if((e.key==="z"&&(e.ctrlKey||e.metaKey))||e.key==="Backspace"){e.preventDefault();undo()}});
 
+/* ---------- monthly summary ----------
+ A school day is a Monday to Friday that is not marked as a holiday or class suspension,
+ plus any Saturday or Sunday on which roll call was taken (make-up class). */
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+let mMonth=ymd(new Date()).slice(0,7),dayEdit=null;
+function monthDates(ym){const[y,m]=ym.split("-").map(Number),n=new Date(y,m,0).getDate(),out=[];for(let d=1;d<=n;d++)out.push(ym+"-"+pad(d));return out}
+function dayKind(secId,date){const cal=(db.calendar[secId]||{})[date];if(cal)return cal.type==="suspension"?"sus":"hol";
+  const wd=parseYmd(date).getDay();if(wd===0||wd===6)return Object.keys(dayMarks(secId,date)).length?"school":"we";return "school"}
+function monthStats(secId,ym){const dates=monthDates(ym),today=ymd(new Date());
+  const school=dates.filter(d=>dayKind(secId,d)==="school"),r=roster(secId),per={};
+  for(const x of r)per[x.id]={p:0,a:0,abs:[]};
+  const missing=[];
+  for(const d of school){const m=dayMarks(secId,d);if(d<=today&&!r.some(x=>m[x.id]))missing.push(d);
+    for(const x of r){if(m[x.id]==="P")per[x.id].p++;else if(m[x.id]==="A"){per[x.id].a++;per[x.id].abs.push(d)}}}
+  return{dates,school,per,r,missing}}
+const absText=ds=>{if(!ds.length)return"";const mo=MONTHS[+ds[0].slice(5,7)-1].slice(0,3);return mo+" "+ds.map(d=>+d.slice(8)).join(", ")};
+const monthName=ym=>MONTHS[+ym.slice(5)-1]+" "+ym.slice(0,4);
+function shiftMonth(n){const[y,m]=mMonth.split("-").map(Number);const d=new Date(y,m-1+n,1);mMonth=d.getFullYear()+"-"+pad(d.getMonth()+1);renderMonth()}
+$("#mMonth").onchange=e=>{if(e.target.value){mMonth=e.target.value;renderMonth()}};
+$("#mPrev").onclick=()=>shiftMonth(-1);$("#mNext").onclick=()=>shiftMonth(1);
+function renderMonth(){const s=section(),body=$("#mBody");$("#mMonth").value=mMonth;
+  if(!s){$("#mSum").innerHTML="";body.innerHTML=`<div class="empty"><h2>No section yet</h2><p>Add a section and its learners first.</p><button type="button" class="btn" data-go="learners">Go to Learners</button></div>`;return}
+  const st=monthStats(s.id,mMonth),today=ymd(new Date()),cal=db.calendar[s.id]||{};
+  const hol=st.dates.filter(d=>cal[d]).length;
+  $("#mSum").innerHTML=`<p style="margin:0;font-size:16px;color:var(--ink)"><b>${st.school.length}</b> school days in ${esc(monthName(mMonth))}${hol?` · ${hol} holiday${hol==1?"":"s"} or suspension${hol==1?"":"s"}`:""}</p>`;
+  const first=parseYmd(st.dates[0]).getDay();
+  let g=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(w=>`<div class="wd">${w}</div>`).join("")+"<div></div>".repeat(first);
+  for(const d of st.dates){const k=dayKind(s.id,d),m=dayMarks(s.id,d);let p=0,a=0;for(const x of st.r){if(m[x.id]==="P")p++;else if(m[x.id]==="A")a++}
+    const c=cal[d];let info="";
+    if(k==="hol")info="Holiday";else if(k==="sus")info="No class";else if(k==="school"&&(p||a))info=`<span class="pa"><span class="p">${p}</span>/<span class="a">${a}</span></span>`;else if(k==="school"&&d<=today&&st.r.length)info=`<span class="miss">—</span>`;
+    g+=`<button type="button" class="${k==="we"?"we":k==="hol"?"hol":k==="sus"?"sus":""}${d===today?" today":""}${d>today?" fut":""}" data-day="${d}" aria-label="${esc(niceDate(d))}${c?", "+(c.type==="suspension"?"class suspension":"holiday"):""}"><b>${+d.slice(8)}</b>${info}</button>`}
+  const rows=x=>{const q=st.per[x.id];return`<tr><td class="c">${x.no}</td><td><button type="button" class="link" style="color:inherit;text-decoration:none;font-weight:600;text-align:left" data-rec="${x.id}">${esc(x.name)}</button></td><td class="c">${st.school.length}</td><td class="c">${q.p}</td><td class="c">${q.a}</td><td class="rm">${q.abs.length?"Absent: "+absText(q.abs):""}</td></tr>`};
+  const b=st.r.filter(x=>x.sex==="M"),gl=st.r.filter(x=>x.sex==="F"),tot=l=>l.reduce((t,x)=>(t.p+=st.per[x.id].p,t.a+=st.per[x.id].a,t),{p:0,a:0});
+  const T=tot(st.r),t=teacher();
+  body.innerHTML=`<div class="no-print"><div class="cal">${g}</div>
+   <div class="legend"><span><i class="h"></i>Holiday</span><span><i class="s"></i>Class suspension</span><span><i class="w"></i>Weekend</span><span><b style="color:var(--green)">present</b>/<b style="color:var(--mag)">absent</b> on days with roll call</span><span><b style="color:var(--mag)">—</b> no roll call yet</span></div>
+   <p class="note">Tap a day to mark it as a holiday or class suspension, or to open its roll call.</p>
+   ${st.missing.length?`<div class="dnote warn">No roll call yet on ${st.missing.length} school day${st.missing.length==1?"":"s"}: ${absText(st.missing).replace(/^\w+ /,"")}. Those days count as school days but not as present or absent. Mark them as holidays if there were no classes.</div>`:""}
+   <div class="btns" style="margin-bottom:16px"><button type="button" class="btn" id="mPrint">Print report</button><button type="button" class="btn ghost" id="mCsv">Download CSV</button></div></div>
+   ${st.r.length?`<div class="rep"><div class="rephead"><h2>Monthly Attendance Report</h2><p><b>${esc(secLabel(s))}</b>${s.sy?" · S.Y. "+esc(s.sy):""} · ${esc(monthName(mMonth))}${t?" · Adviser: "+esc(t.name):""}</p></div>
+   <div class="scroll"><table><thead><tr><th>Learner No.</th><th>Learner Name</th><th>No. of School Days</th><th>Days Present</th><th>Days Absent</th><th>Remarks</th></tr></thead><tbody>
+   ${b.length?`<tr class="grp m"><td colspan="6">MALE</td></tr>`+b.map(rows).join(""):""}
+   ${gl.length?`<tr class="grp f"><td colspan="6">FEMALE</td></tr>`+gl.map(rows).join(""):""}
+   <tr class="tot"><td></td><td>TOTAL (${b.length} boys, ${gl.length} girls)</td><td class="c">${st.school.length}</td><td class="c">${T.p}</td><td class="c">${T.a}</td><td></td></tr>
+   </tbody></table></div></div>`:`<div class="empty"><p>Register learners to see the monthly report.</p></div>`}`;
+  body.querySelectorAll("[data-day]").forEach(x=>x.onclick=()=>openDay(x.dataset.day));
+  body.querySelectorAll("[data-rec]").forEach(x=>x.onclick=()=>{recId=x.dataset.rec;go("records");renderRecords()});
+  $("#mPrint").onclick=()=>window.print();
+  $("#mCsv").onclick=()=>{const head=["Learner No.","Learner Name","Sex","No. of School Days","Days Present","Days Absent","Remarks"];
+    downloadCsv(`attendance-${slug(secLabel(s))}-${mMonth}.csv`,[head,...st.r.map(x=>{const q=st.per[x.id];return[x.no,x.name,x.sex,st.school.length,q.p,q.a,q.abs.length?"Absent: "+absText(q.abs):""]})])}}
+function openDay(d){const s=section();dayEdit=d;const c=(db.calendar[s.id]||{})[d],k=dayKind(s.id,d),wd=parseYmd(d).getDay();
+  $("#dTitle").textContent=niceDate(d);
+  const cur=c?c.type:(k==="we"?"we":"school");
+  $("#dOpts").innerHTML=[["school",wd===0||wd===6?"Class day (make-up class)":"School day"],["holiday","Holiday"],["suspension","Class suspension"]].map(([v,l])=>`<button type="button" data-k="${v}" aria-pressed="${cur===v}">${l}</button>`).join("");
+  $("#dNote").value=c&&c.note||"";$("#dAll").checked=true;$("#dAllRow").hidden=mySections().length<2;
+  const m=dayMarks(s.id,d);const n=Object.keys(m).length;$("#dInfo").textContent=n?`Roll call taken: ${Object.values(m).filter(v=>v==="P").length} present, ${Object.values(m).filter(v=>v==="A").length} absent.`:"No roll call on this day.";
+  $("#dRoll").hidden=d>ymd(new Date());
+  $("#dOpts").querySelectorAll("button").forEach(b=>b.onclick=()=>$("#dOpts").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)));
+  $("#daySheet").hidden=false}
+$("#dSave").onclick=()=>{const s=section(),d=dayEdit;const sel=$("#dOpts [aria-pressed=true]");const v=sel?sel.dataset.k:"school",note=$("#dNote").value.trim();
+  const targets=$("#dAll").checked&&!$("#dAllRow").hidden?mySections():[s];
+  for(const t of targets){const cal=db.calendar[t.id]||(db.calendar[t.id]={});if(v==="school")delete cal[d];else cal[d]={type:v,note}}
+  save();$("#daySheet").hidden=true;renderAll();toast(v==="school"?"Marked as a school day":v==="holiday"?"Marked as a holiday":"Marked as a class suspension")};
+$("#dRoll").onclick=()=>{$("#daySheet").hidden=true;setRollDate(dayEdit);go("roll")};
+const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function downloadCsv(name,rows){const csv="﻿"+rows.map(r=>r.map(v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(",")).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("CSV saved to your downloads")}
+
+/* ---------- learner records ---------- */
+let recId=null,recSY=null;
+function syMonths(sy){const y=parseInt(sy,10);const out=[];for(let i=0;i<12;i++){const d=new Date(y,5+i,1);out.push(d.getFullYear()+"-"+pad(d.getMonth()+1))}return out} // June to May
+function syOf(date){const y=+date.slice(0,4),m=+date.slice(5,7);return m>=6?y+"-"+(y+1):(y-1)+"-"+y}
+$("#recSel").onchange=e=>{recId=e.target.value;renderRecords()};
+$("#recSY").onchange=e=>{recSY=e.target.value;renderRecords()};
+function renderRecords(){const s=section(),body=$("#recBody"),sel=$("#recSel"),sys=$("#recSY");
+  if(!s){sel.innerHTML="";sys.innerHTML="";body.innerHTML=`<div class="empty"><h2>No section yet</h2><p>Add a section and its learners first.</p><button type="button" class="btn" data-go="learners">Go to Learners</button></div>`;return}
+  const r=roster(s.id);if(!r.length){sel.innerHTML="";sys.innerHTML="";body.innerHTML=`<div class="empty"><h2>No learners yet</h2><p>Paste the boys' and girls' names first.</p><button type="button" class="btn" data-go="learners">Register learners</button></div>`;return}
+  if(!r.some(x=>x.id===recId))recId=r[0].id;
+  sel.innerHTML=r.map(x=>`<option value="${x.id}"${x.id===recId?" selected":""}>${x.no}. ${esc(x.name)}</option>`).join("");
+  const years=new Set([syOf(ymd(new Date()))]);if(s.sy&&/^\d{4}/.test(s.sy))years.add(parseInt(s.sy)+"-"+(parseInt(s.sy)+1));Object.keys(db.attendance[s.id]||{}).forEach(d=>years.add(syOf(d)));
+  const yl=[...years].sort().reverse();if(!recSY||!years.has(recSY))recSY=s.sy&&years.has(parseInt(s.sy)+"-"+(parseInt(s.sy)+1))?parseInt(s.sy)+"-"+(parseInt(s.sy)+1):yl[0];
+  sys.innerHTML=yl.map(y=>`<option${y===recSY?" selected":""}>${y}</option>`).join("");
+  const x=r.find(z=>z.id===recId),now=ymd(new Date()).slice(0,7);
+  const months=syMonths(recSY).filter(ym=>ym<=now).map(ym=>{const st=monthStats(s.id,ym),q=st.per[x.id];return{ym,days:st.school.length,p:q.p,a:q.a,abs:q.abs,marked:q.p+q.a}}).filter(m=>m.marked||m.ym===now);
+  const T=months.reduce((t,m)=>(t.d+=m.days,t.p+=m.p,t.a+=m.a,t),{d:0,p:0,a:0});const rate=T.p+T.a?Math.round(T.p/(T.p+T.a)*100):null;
+  body.innerHTML=`<div class="rep"><div class="rephead"><h2>${esc(x.name)}</h2><p>Learner No. ${x.no} · ${x.sex==="M"?"Male":"Female"} · <b>${esc(secLabel(s))}</b> · S.Y. ${esc(recSY)}</p></div>
+   <div class="recstats"><div class="stat t"><b>${T.d}</b><span>School days</span></div><div class="stat t"><b>${T.p}</b><span>Days present</span></div><div class="stat f"><b>${T.a}</b><span>Days absent</span></div><div class="stat m"><b>${rate===null?"–":rate+"%"}</b><span>Attendance rate</span></div></div>
+   ${months.length?`<div class="scroll"><table><thead><tr><th>Month</th><th>No. of School Days</th><th>Days Present</th><th>Days Absent</th><th>Dates Absent</th></tr></thead><tbody>
+   ${months.map(m=>`<tr><td><button type="button" class="link" data-m="${m.ym}">${esc(monthName(m.ym))}</button></td><td class="c">${m.days}</td><td class="c">${m.p}</td><td class="c">${m.a}</td><td class="rm">${absText(m.abs)}</td></tr>`).join("")}
+   <tr class="tot"><td>TOTAL</td><td class="c">${T.d}</td><td class="c">${T.p}</td><td class="c">${T.a}</td><td></td></tr></tbody></table></div>`:`<div class="empty"><p>No roll call recorded for this learner in S.Y. ${esc(recSY)} yet.</p></div>`}
+   <p class="note">Attendance rate counts only days with roll call. School days per month leave out weekends, holidays and class suspensions.</p></div>
+   <div class="btns no-print"><button type="button" class="btn" id="recPrint">Print record</button><button type="button" class="btn ghost" id="recCsv">Download CSV</button><button type="button" class="btn ghost" id="recNext">Next learner →</button></div>`;
+  body.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mMonth=b.dataset.m;go("month");renderMonth()});
+  $("#recPrint").onclick=()=>window.print();
+  $("#recCsv").onclick=()=>downloadCsv(`record-${slug(x.name)}-${recSY}.csv`,[["Learner No.","Learner Name","Month","No. of School Days","Days Present","Days Absent","Dates Absent"],...months.map(m=>[x.no,x.name,monthName(m.ym),m.days,m.p,m.a,absText(m.abs)]),["","","TOTAL",T.d,T.p,T.a,""]]);
+  $("#recNext").onclick=()=>{const i=r.findIndex(z=>z.id===recId);recId=r[(i+1)%r.length].id;renderRecords();scrollTo(0,0)}}
+
 /* ---------- start ---------- */
-function renderAll(){renderPicker();renderHome();renderLearners();renderRoll()}
+function renderAll(){renderPicker();renderHome();renderLearners();renderRoll();renderMonth();renderRecords()}
 // refresh the greeting and date when the app comes back after midnight or after a while
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderHome()});
 addEventListener("storage",e=>{if(e.key===KEY){try{db=normalize(JSON.parse(e.newValue))}catch(x){}renderAll()}});

@@ -4,9 +4,9 @@ A quick attendance app for teachers. It is one web page (`index.html`) that runs
 
 - **Home:** greeting, today's date and the number of learners in your section.
 - **Learners:** add your sections and paste your list of boys and girls.
-- **Roll call:** swipe each learner's card right for present, left for absent. *(coming next)*
-- **Monthly:** holidays, class suspensions and the printable monthly report. *(coming)*
-- **Records:** each learner's attendance record. *(coming)*
+- **Roll call:** swipe each learner's card right for present, left for absent.
+- **Monthly:** mark holidays and class suspensions, then print the monthly report or download it as CSV.
+- **Records:** each learner's attendance by month for the school year, with print and CSV.
 
 Several teachers can use the same device, and each teacher can keep several sections.
 
